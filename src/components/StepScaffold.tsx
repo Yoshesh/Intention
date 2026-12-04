@@ -1,0 +1,56 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { Text } from 'react-native';
+
+import { useAppState } from '../state/AppState';
+import { STEPS, toProfile, useDraft, validateStep, type Step } from '../state/Draft';
+import { colors, space } from '../theme';
+import { Button, Progress, Screen, Title } from './ui';
+
+/**
+ * Wraps one preference step. In onboarding it shows progress and "Continue";
+ * opened from Preferences (`?edit=1`) it saves straight back to the profile.
+ */
+export function StepScaffold({ step, title, subtitle, children }: { step: Step; title: string; subtitle?: string; children: ReactNode }) {
+  const { edit } = useLocalSearchParams<{ edit?: string }>();
+  const editing = edit === '1';
+  const { draft } = useDraft();
+  const { profile, saveProfile } = useAppState();
+  const [error, setError] = useState<string | null>(null);
+  const index = STEPS.indexOf(step);
+  const last = index === STEPS.length - 1;
+
+  const next = async () => {
+    const err = validateStep(step, draft);
+    if (err) return setError(err);
+    setError(null);
+    if (editing && profile) {
+      await saveProfile(toProfile(draft, profile.id));
+      router.back();
+    } else if (last) {
+      await saveProfile(toProfile(draft, `me-${Date.now()}`));
+      router.replace('/match');
+    } else {
+      router.push(`/onboarding/${STEPS[index + 1]}`);
+    }
+  };
+
+  return (
+    <Screen
+      footer={
+        <>
+          {error ? (
+            <Text style={{ color: colors.danger, fontSize: 14, marginBottom: space.xs }} accessibilityRole="alert">
+              {error}
+            </Text>
+          ) : null}
+          <Button title={editing ? 'Save' : last ? 'Find my first match' : 'Continue'} onPress={next} />
+        </>
+      }
+    >
+      {editing ? null : <Progress step={index + 1} total={STEPS.length} />}
+      <Title subtitle={subtitle}>{title}</Title>
+      {children}
+    </Screen>
+  );
+}

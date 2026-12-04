@@ -1,0 +1,38 @@
+import { describe, expect, it } from '@jest/globals';
+import { blankDraft, toProfile, validateStep, type Draft } from '../src/state/Draft';
+
+const TODAY = new Date(2026, 11, 4);
+
+function complete(): Draft {
+  const d = blankDraft();
+  return {
+    ...d,
+    firstName: 'Dana',
+    birthdate: '1994-03-02',
+    gender: 'woman',
+    seriousCommitment: true,
+    location: { city: 'Toronto', latitude: 43.65, longitude: -79.38 },
+    interests: ['Hiking', 'Cooking', 'Reading'],
+    lifestyle: { drinking: 'socially', smoking: 'never', exercise: 'regularly', kids: 'want', religion: 'Jewish', religionImportance: 'somewhat', diet: 'anything', schedule: 'flexible' },
+    looks: { heightCm: 165, bodyType: 'slim' },
+    preferences: { ...d.preferences, seeking: 'man' },
+  };
+}
+
+describe('onboarding validation', () => {
+  it('accepts a complete profile', () => {
+    expect(toProfile(complete(), 'id1').firstName).toBe('Dana');
+  });
+  it('rejects under-18s', () => {
+    expect(validateStep('about', { ...complete(), birthdate: '2010-01-01' }, TODAY)).toMatch(/18/);
+  });
+  it('requires the serious-relationship pledge', () => {
+    expect(validateStep('about', { ...complete(), seriousCommitment: false }, TODAY)).toMatch(/serious/);
+  });
+  it('requires at least 3 interests', () => {
+    expect(validateStep('interests', { ...complete(), interests: ['Hiking'] })).not.toBeNull();
+  });
+  it('requires every lifestyle answer', () => {
+    expect(validateStep('lifestyle', { ...complete(), lifestyle: { drinking: 'never' } })).not.toBeNull();
+  });
+});

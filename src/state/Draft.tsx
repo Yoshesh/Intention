@@ -1,0 +1,122 @@
+import { createContext, useContext, useState, type ReactNode } from 'react';
+
+import { ageOn } from '../lib/matching';
+import { MAX_INTERESTS, MIN_AGE, MIN_INTERESTS } from '../lib/options';
+import type { BodyType, Gender, Lifestyle, Location, Preferences, Profile } from '../lib/types';
+
+export interface Draft {
+  firstName: string;
+  birthdate: string;
+  gender: Gender | null;
+  bio: string;
+  seriousCommitment: boolean;
+  location: Location | null;
+  interests: string[];
+  lifestyle: Partial<Lifestyle>;
+  looks: { heightCm: number; bodyType: BodyType | null };
+  preferences: Omit<Preferences, 'seeking'> & { seeking: Gender | null };
+}
+
+export const STEPS = ['about', 'location', 'age', 'interests', 'lifestyle', 'looks'] as const;
+export type Step = (typeof STEPS)[number];
+
+export function blankDraft(): Draft {
+  return {
+    firstName: '',
+    birthdate: '',
+    gender: null,
+    bio: '',
+    seriousCommitment: false,
+    location: null,
+    interests: [],
+    lifestyle: {},
+    looks: { heightCm: 170, bodyType: null },
+    preferences: {
+      seeking: null,
+      minAge: 25,
+      maxAge: 38,
+      maxDistanceKm: 50,
+      minHeightCm: 150,
+      maxHeightCm: 200,
+      bodyTypes: [],
+      dealBreakers: { smoking: false, kidsMismatch: true, religionMismatch: false },
+    },
+  };
+}
+
+export function draftFromProfile(p: Profile): Draft {
+  return { ...p, lifestyle: { ...p.lifestyle }, looks: { ...p.looks }, preferences: { ...p.preferences } };
+}
+
+const LIFESTYLE_KEYS: (keyof Lifestyle)[] = ['drinking', 'smoking', 'exercise', 'kids', 'religion', 'religionImportance', 'diet', 'schedule'];
+
+/** Returns an error message for the step, or null if it's complete. */
+export function validateStep(step: Step, d: Draft, today: Date = new Date()): string | null {
+  switch (step) {
+    case 'about': {
+      if (d.firstName.trim().length < 2) return 'Please enter your first name.';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.birthdate) || Number.isNaN(Date.parse(d.birthdate))) return 'Please enter a valid birthdate.';
+      if (ageOn(d.birthdate, today) < MIN_AGE) return `You must be at least ${MIN_AGE} to join Intention.`;
+      if (ageOn(d.birthdate, today) > 100) return 'Please check your birthdate.';
+      if (!d.gender) return 'Please choose your gender.';
+      if (!d.preferences.seeking) return 'Please choose who you would like to meet.';
+      if (!d.seriousCommitment) return 'Intention is only for people seeking a serious relationship.';
+      return null;
+    }
+    case 'location':
+      return d.location ? null : 'Please set your location.';
+    case 'age':
+      return d.preferences.minAge <= d.preferences.maxAge ? null : 'Minimum age must be below maximum age.';
+    case 'interests':
+      if (d.interests.length < MIN_INTERESTS) return `Pick at least ${MIN_INTERESTS} interests.`;
+      if (d.interests.length > MAX_INTERESTS) return `Pick at most ${MAX_INTERESTS} interests.`;
+      return null;
+    case 'lifestyle':
+      return LIFESTYLE_KEYS.every((k) => d.lifestyle[k] !== undefined) ? null : 'Please answer every lifestyle question.';
+    case 'looks':
+      if (!d.looks.bodyType) return 'Please choose your body type.';
+      if (d.preferences.minHeightCm > d.preferences.maxHeightCm) return 'Minimum height must be below maximum height.';
+      return null;
+  }
+}
+
+export function toProfile(d: Draft, id: string): Profile {
+  for (const s of STEPS) {
+    const err = validateStep(s, d);
+    if (err) throw new Error(err);
+  }
+  return {
+    id,
+    firstName: d.firstName.trim(),
+    birthdate: d.birthdate,
+    gender: d.gender!,
+    bio: d.bio.trim(),
+    seriousCommitment: d.seriousCommitment,
+    location: d.location!,
+    interests: d.interests,
+    lifestyle: d.lifestyle as Lifestyle,
+    looks: { heightCm: d.looks.heightCm, bodyType: d.looks.bodyType! },
+    preferences: { ...d.preferences, seeking: d.preferences.seeking! },
+  };
+}
+
+interface DraftCtx {
+  draft: Draft;
+  update: (patch: Partial<Draft> | ((d: Draft) => Partial<Draft>)) => void;
+  reset: (d: Draft) => void;
+}
+
+const Ctx = createContext<DraftCtx | null>(null);
+
+export function DraftProvider({ children }: { children: ReactNode }) {
+  const [draft, setDraft] = useState<Draft>(blankDraft);
+  const update: DraftCtx['update'] = (patch) =>
+    setDraft((d) => ({ ...d, ...(typeof patch === 'function' ? patch(d) : patch) }));
+  return <Ctx.Provider value={{ draft, update, reset: setDraft }}>{children}</Ctx.Provider>;
+}
+
+export function useDraft(): DraftCtx {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error('useDraft must be used inside DraftProvider');
+  return ctx;
+}

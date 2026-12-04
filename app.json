@@ -1,17 +1,24 @@
 {
   "expo": {
-    "name": "intention",
+    "name": "Intention",
     "slug": "intention",
+    "scheme": "intention",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "app.intention.dating",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Intention uses your location to find a serious match near you."
+      }
     },
     "android": {
+      "package": "app.intention.dating",
+      "permissions": ["ACCESS_COARSE_LOCATION"],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F6F1EA",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -20,6 +27,15 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Intention uses your location to find a serious match near you."
+        }
+      ]
+    ]
   }
 }

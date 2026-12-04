@@ -1,0 +1,91 @@
+/**
+ * DEMO DATA ONLY.
+ * Until the backend exists, the app matches against these generated sample
+ * members so every screen can be exercised end to end. Replace `getMemberPool`
+ * with an API call when the server is ready.
+ */
+import { BODY_TYPES, CITIES, DIETS, EXERCISE, FREQUENCIES, INTEREST_GROUPS, KIDS, RELIGIONS, SCHEDULES } from '../lib/options';
+import type { Gender, Profile } from '../lib/types';
+
+const WOMEN = ['Maya', 'Noa', 'Claire', 'Sofia', 'Leah', 'Hannah', 'Amira', 'Julia', 'Grace', 'Elena', 'Priya', 'Talia', 'Nora', 'Isabel', 'Rachel'];
+const MEN = ['Daniel', 'Ethan', 'Omar', 'Lucas', 'Noah', 'Adam', 'Marco', 'Ben', 'Samuel', 'Arjun', 'Jonah', 'Theo', 'David', 'Liam', 'Eli'];
+
+const BIOS = [
+  'Looking for my person — someone to build a home and a life with.',
+  'Close with my family, loyal to my friends. Ready for the real thing.',
+  'I believe in long talks, slow Sundays, and showing up for each other.',
+  'Done with small talk. Tell me what you care about.',
+  'Here to meet someone kind, curious and ready to commit.',
+];
+
+// Small deterministic PRNG so the demo pool is identical on every device.
+function mulberry32(seed: number) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const ALL_INTERESTS = INTEREST_GROUPS.flatMap((g) => g.items);
+
+function build(): Profile[] {
+  const rand = mulberry32(20261204);
+  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
+  const between = (lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 1));
+  const out: Profile[] = [];
+  const thisYear = new Date().getFullYear();
+
+  CITIES.forEach((city, ci) => {
+    for (let i = 0; i < 40; i++) {
+      const gender: Gender = i % 2 === 0 ? 'woman' : 'man';
+      const age = between(22, 48);
+      const interests = Array.from(new Set(Array.from({ length: between(4, 8) }, () => pick(ALL_INTERESTS))));
+      const heightCm = gender === 'woman' ? between(152, 180) : between(165, 195);
+      out.push({
+        id: `demo-${ci}-${i}`,
+        firstName: pick(gender === 'woman' ? WOMEN : MEN),
+        birthdate: `${thisYear - age}-0${between(1, 9)}-1${between(0, 9)}`,
+        gender,
+        bio: pick(BIOS),
+        location: {
+          city: city.city,
+          latitude: city.latitude + (rand() - 0.5) * 0.2,
+          longitude: city.longitude + (rand() - 0.5) * 0.2,
+        },
+        interests,
+        lifestyle: {
+          drinking: pick(FREQUENCIES.slice(0, 3)).value,
+          smoking: rand() < 0.85 ? 'never' : pick(FREQUENCIES).value,
+          exercise: pick(EXERCISE).value,
+          kids: pick(KIDS).value,
+          religion: pick(RELIGIONS),
+          religionImportance: pick(['not-important', 'somewhat', 'very'] as const),
+          diet: rand() < 0.6 ? 'anything' : pick(DIETS).value,
+          schedule: pick(SCHEDULES).value,
+        },
+        looks: { heightCm, bodyType: pick(BODY_TYPES).value },
+        preferences: {
+          seeking: gender === 'woman' ? 'man' : 'woman',
+          minAge: Math.max(18, age - 7),
+          maxAge: age + 8,
+          maxDistanceKm: 100,
+          minHeightCm: 140,
+          maxHeightCm: 220,
+          bodyTypes: [],
+          dealBreakers: { smoking: false, kidsMismatch: rand() < 0.5, religionMismatch: false },
+        },
+        seriousCommitment: true,
+      });
+    }
+  });
+  return out;
+}
+
+const POOL = build();
+
+export async function getMemberPool(): Promise<Profile[]> {
+  return POOL;
+}

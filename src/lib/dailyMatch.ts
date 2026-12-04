@@ -1,0 +1,63 @@
+import { rankCandidates } from './matching';
+import type { DailyMatchState, Profile } from './types';
+
+/** Local calendar day as yyyy-mm-dd. */
+export function dayKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function emptyMatchState(): DailyMatchState {
+  return { day: '', matchId: null, unmatchedToday: false, history: [], conversations: {} };
+}
+
+/**
+ * The rules of Intention:
+ *  - One match per day, picked automatically (no swiping).
+ *  - The match stays until you unmatch — a conversation can continue across days.
+ *  - Unmatch works immediately, and then there are no more matches until tomorrow.
+ *  - Nobody is ever shown to you twice.
+ */
+export function resolveDailyMatch(
+  state: DailyMatchState,
+  me: Profile,
+  pool: Profile[],
+  now: Date = new Date(),
+): DailyMatchState {
+  const today = dayKey(now);
+
+  // Still talking to someone? Keep them — the point is to connect, not to churn.
+  if (state.matchId) {
+    return state.day === today ? state : { ...state, day: today, unmatchedToday: false };
+  }
+
+  // Unmatched earlier today: nothing more until tomorrow.
+  if (state.day === today && state.unmatchedToday) return state;
+
+  // Already looked today and nobody fit: don't keep re-rolling.
+  if (state.day === today) return state;
+
+  const [best] = rankCandidates(me, pool, state.history, now);
+  return {
+    ...state,
+    day: today,
+    unmatchedToday: false,
+    matchId: best ? best.profile.id : null,
+    history: best ? [...state.history, best.profile.id] : state.history,
+  };
+}
+
+export function unmatch(state: DailyMatchState, now: Date = new Date()): DailyMatchState {
+  if (!state.matchId) return state;
+  const { [state.matchId]: _closed, ...conversations } = state.conversations;
+  return { ...state, day: dayKey(now), matchId: null, unmatchedToday: true, conversations };
+}
+
+/** Milliseconds until the next local midnight, when a new match can arrive. */
+export function msUntilNextMatch(now: Date = new Date()): number {
+  const next = new Date(now);
+  next.setHours(24, 0, 0, 0);
+  return next.getTime() - now.getTime();
+}
