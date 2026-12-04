@@ -39,9 +39,11 @@ function build(): Profile[] {
   const thisYear = new Date().getFullYear();
 
   CITIES.forEach((city, ci) => {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 64; i++) {
       const gender: Gender = i % 2 === 0 ? 'woman' : 'man';
-      const age = between(22, 48);
+      // Every fourth pair seeks the same gender, so every combination has people to meet.
+      const seeking: Gender = i % 8 >= 6 ? gender : gender === 'woman' ? 'man' : 'woman';
+      const age = between(21, 62);
       const interests = Array.from(new Set(Array.from({ length: between(4, 8) }, () => pick(ALL_INTERESTS))));
       const heightCm = gender === 'woman' ? between(152, 180) : between(165, 195);
       out.push({
@@ -68,8 +70,8 @@ function build(): Profile[] {
         },
         looks: { heightCm, bodyType: pick(BODY_TYPES).value },
         preferences: {
-          seeking: gender === 'woman' ? 'man' : 'woman',
-          minAge: Math.max(18, age - 7),
+          seeking,
+          minAge: Math.max(18, age - 8),
           maxAge: age + 8,
           maxDistanceKm: 100,
           minHeightCm: 140,

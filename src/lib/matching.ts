@@ -28,20 +28,21 @@ const smokes = (l: Lifestyle) => l.smoking === 'socially' || l.smoking === 'ofte
 const wantsKids = (l: Lifestyle) => l.kids === 'want' || l.kids === 'have-and-want-more';
 const noKids = (l: Lifestyle) => l.kids === 'dont-want' || l.kids === 'have-and-done';
 
-/** Does `candidate` meet every hard requirement `seeker` set? (one direction) */
-function meetsRequirementsOf(seeker: Profile, candidate: Profile, today: Date): boolean {
+/**
+ * How far a search may loosen soft preferences when nobody fits all of them.
+ * Never loosened: who each person wants to meet, the serious-relationship pledge, and deal-breakers.
+ */
+export interface Relax {
+  ageYears: number; // widen the age range by this many years each side
+  distanceFactor: number; // multiply the maximum distance (Infinity = any distance)
+  ignoreLooks: boolean; // ignore height and build preferences
+}
+
+const STRICT: Relax = { ageYears: 0, distanceFactor: 1, ignoreLooks: false };
+
+/** Deal-breakers the seeker set. Always enforced. */
+function passesDealBreakers(seeker: Profile, candidate: Profile): boolean {
   const p = seeker.preferences;
-  if (candidate.gender !== p.seeking) return false;
-
-  const age = ageOn(candidate.birthdate, today);
-  if (age < p.minAge || age > p.maxAge) return false;
-
-  if (distanceKm(seeker.location, candidate.location) > p.maxDistanceKm) return false;
-
-  const h = candidate.looks.heightCm;
-  if (h < p.minHeightCm || h > p.maxHeightCm) return false;
-  if (p.bodyTypes.length > 0 && !p.bodyTypes.includes(candidate.looks.bodyType)) return false;
-
   if (p.dealBreakers.smoking && smokes(candidate.lifestyle)) return false;
   if (p.dealBreakers.kidsMismatch) {
     const a = seeker.lifestyle;
@@ -49,7 +50,25 @@ function meetsRequirementsOf(seeker: Profile, candidate: Profile, today: Date): 
     if ((wantsKids(a) && noKids(b)) || (noKids(a) && wantsKids(b))) return false;
   }
   if (p.dealBreakers.religionMismatch && seeker.lifestyle.religion !== candidate.lifestyle.religion) return false;
+  return true;
+}
 
+/** Does `candidate` meet what `seeker` asked for? (one direction) */
+function meetsRequirementsOf(seeker: Profile, candidate: Profile, today: Date, relax: Relax = STRICT): boolean {
+  const p = seeker.preferences;
+  if (candidate.gender !== p.seeking) return false;
+  if (!passesDealBreakers(seeker, candidate)) return false;
+
+  const age = ageOn(candidate.birthdate, today);
+  if (age < p.minAge - relax.ageYears || age > p.maxAge + relax.ageYears) return false;
+
+  if (distanceKm(seeker.location, candidate.location) > p.maxDistanceKm * relax.distanceFactor) return false;
+
+  if (!relax.ignoreLooks) {
+    const h = candidate.looks.heightCm;
+    if (h < p.minHeightCm || h > p.maxHeightCm) return false;
+    if (p.bodyTypes.length > 0 && !p.bodyTypes.includes(candidate.looks.bodyType)) return false;
+  }
   return true;
 }
 
@@ -101,7 +120,7 @@ export function sharedInterests(a: string[], b: string[]): string[] {
 /** 0..1 — closer is better, relative to the tighter of the two distance limits. */
 function proximityScore(a: Profile, b: Profile): number {
   const limit = Math.min(a.preferences.maxDistanceKm, b.preferences.maxDistanceKm);
-  return Math.max(0, 1 - distanceKm(a.location, b.location) / limit);
+  return Math.max(0, 1 - distanceKm(a.location, b.location) / Math.max(1, limit));
 }
 
 /** 0..1 — how near each person is to the middle of the other's preferred age range. */
@@ -144,4 +163,52 @@ export function rankCandidates(
     .filter((c) => !seen.has(c.id) && isMutualFit(me, c, today))
     .map((profile) => ({ profile, score: compatibility(me, profile, today) }))
     .sort((x, y) => y.score - x.score || x.profile.id.localeCompare(y.profile.id));
+}
+
+/**
+ * Search tiers, tried in order until someone is found. Each tier keeps the basics
+ * (each wants the other's gender, both took the pledge, my deal-breakers hold).
+ */
+const TIERS: { mine: Relax; theirs: Relax | null }[] = [
+  { mine: STRICT, theirs: STRICT }, // fits both ways
+  { mine: STRICT, theirs: { ageYears: 5, distanceFactor: 3, ignoreLooks: true } }, // fits me; roughly fits them
+  { mine: { ageYears: 3, distanceFactor: 2, ignoreLooks: true }, theirs: null }, // close to what I asked for
+  { mine: { ageYears: 8, distanceFactor: 5, ignoreLooks: true }, theirs: null },
+  { mine: { ageYears: 99, distanceFactor: Infinity, ignoreLooks: true }, theirs: null }, // anyone compatible on the basics
+];
+
+export interface DailyPick extends RankedCandidate {
+  /** True when the match sits outside some of the member's preferences. */
+  relaxed: boolean;
+}
+
+/** Today's match: the best mutual fit, or failing that the closest compatible person. */
+export function findDailyMatch(
+  me: Profile,
+  pool: Profile[],
+  exclude: Iterable<string> = [],
+  today: Date = new Date(),
+): DailyPick | null {
+  const seen = new Set(exclude);
+  const eligible = pool.filter(
+    (c) => c.id !== me.id && !seen.has(c.id) && me.seriousCommitment && c.seriousCommitment && c.preferences.seeking === me.gender,
+  );
+  for (const [i, tier] of TIERS.entries()) {
+    const fits = eligible.filter(
+      (c) =>
+        meetsRequirementsOf(me, c, today, tier.mine) &&
+        (tier.theirs ? meetsRequirementsOf(c, me, today, tier.theirs) : c.gender === me.preferences.seeking),
+    );
+    if (fits.length === 0) continue;
+    // Strict tier ranks by compatibility; looser tiers favour whoever is nearest, then most compatible.
+    const ranked = fits
+      .map((profile) => ({ profile, score: compatibility(me, profile, today) }))
+      .sort((x, y) =>
+        i <= 1
+          ? y.score - x.score || x.profile.id.localeCompare(y.profile.id)
+          : distanceKm(me.location, x.profile.location) - distanceKm(me.location, y.profile.location) || y.score - x.score,
+      );
+    return { ...ranked[0], relaxed: i > 0 };
+  }
+  return null;
 }

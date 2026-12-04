@@ -20,6 +20,22 @@ export interface Draft {
 export const STEPS = ['about', 'location', 'age', 'interests', 'lifestyle', 'looks'] as const;
 export type Step = (typeof STEPS)[number];
 
+const DEFAULT_AGE_RANGE = { minAge: 25, maxAge: 38 };
+
+/** A sensible starting age range around the member's own age. */
+export function suggestedAgeRange(age: number): { minAge: number; maxAge: number } {
+  return { minAge: Math.max(MIN_AGE, age - 6), maxAge: Math.min(80, age + 6) };
+}
+
+/** Once the birthday is known, centre the age range on it — unless the member already chose one. */
+export function withSuggestedAgeRange(d: Draft, today: Date = new Date()): Draft {
+  const untouched = d.preferences.minAge === DEFAULT_AGE_RANGE.minAge && d.preferences.maxAge === DEFAULT_AGE_RANGE.maxAge;
+  if (!untouched || !/^\d{4}-\d{2}-\d{2}$/.test(d.birthdate)) return d;
+  const age = ageOn(d.birthdate, today);
+  if (age < MIN_AGE || age > 100) return d;
+  return { ...d, preferences: { ...d.preferences, ...suggestedAgeRange(age) } };
+}
+
 export function blankDraft(): Draft {
   return {
     firstName: '',
@@ -33,8 +49,7 @@ export function blankDraft(): Draft {
     looks: { heightCm: 170, bodyType: null },
     preferences: {
       seeking: null,
-      minAge: 25,
-      maxAge: 38,
+      ...DEFAULT_AGE_RANGE,
       maxDistanceKm: 50,
       minHeightCm: 150,
       maxHeightCm: 200,

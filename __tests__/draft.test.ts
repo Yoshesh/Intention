@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { blankDraft, toProfile, validateStep, type Draft } from '../src/state/Draft';
+import { blankDraft, toProfile, validateStep, withSuggestedAgeRange, type Draft } from '../src/state/Draft';
 
 const TODAY = new Date(2026, 11, 4);
 
@@ -34,5 +34,18 @@ describe('onboarding validation', () => {
   });
   it('requires every lifestyle answer', () => {
     expect(validateStep('lifestyle', { ...complete(), lifestyle: { drinking: 'never' } })).not.toBeNull();
+  });
+});
+
+describe('age range suggestion', () => {
+  it('centres the default range on the member', () => {
+    const d = withSuggestedAgeRange({ ...blankDraft(), birthdate: '1971-01-01' }, TODAY); // 55
+    expect(d.preferences.minAge).toBe(49);
+    expect(d.preferences.maxAge).toBe(61);
+  });
+  it('keeps a range the member chose', () => {
+    const base = blankDraft();
+    const d = withSuggestedAgeRange({ ...base, birthdate: '1971-01-01', preferences: { ...base.preferences, minAge: 40, maxAge: 50 } }, TODAY);
+    expect(d.preferences.minAge).toBe(40);
   });
 });

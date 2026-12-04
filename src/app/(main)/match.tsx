@@ -5,7 +5,7 @@ import { AppState as RNAppState, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../components/Avatar';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Button, Card, Screen } from '../../components/ui';
-import { ageOn, compatibility, distanceKm, sharedInterests } from '../../lib/matching';
+import { ageOn, compatibility, distanceKm, isMutualFit, sharedInterests } from '../../lib/matching';
 import { cmToFeetInches, KIDS } from '../../lib/options';
 import { useCountdownToNextMatch } from '../../lib/useCountdown';
 import { useAppState } from '../../state/AppState';
@@ -63,6 +63,7 @@ export default function MatchScreen() {
   }
 
   const score = compatibility(profile, currentMatch);
+  const relaxed = !isMutualFit(profile, currentMatch);
   const shared = sharedInterests(profile.interests, currentMatch.interests);
   const km = Math.round(distanceKm(profile.location, currentMatch.location));
   const kidsLabel = KIDS.find((k) => k.value === currentMatch.lifestyle.kids)?.label;
@@ -103,6 +104,11 @@ export default function MatchScreen() {
           <Text style={s.scoreText}>{score}% compatible</Text>
         </View>
         {currentMatch.bio ? <Text style={[type.body, { textAlign: 'center', fontStyle: 'italic' }]}>“{currentMatch.bio}”</Text> : null}
+        {relaxed ? (
+          <Text style={[type.small, s.relaxed]}>
+            Nobody fit every one of your preferences today, so this is your closest match. It still respects your deal-breakers.
+          </Text>
+        ) : null}
       </Card>
 
       <Card style={{ marginTop: space.lg }}>
@@ -150,6 +156,7 @@ const s = StyleSheet.create({
   emptyIcon: { fontSize: 56 },
   emptyText: { textAlign: 'center', color: colors.muted },
   countdown: { alignItems: 'center', marginVertical: space.lg },
+  relaxed: { textAlign: 'center', marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, alignSelf: 'stretch' },
   score: { backgroundColor: colors.primarySoft, borderRadius: radius.pill, paddingHorizontal: space.lg, paddingVertical: 6, marginVertical: space.lg },
   scoreText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

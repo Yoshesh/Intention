@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { emptyMatchState, resolveDailyMatch, unmatch } from '../src/lib/dailyMatch';
-import { ageOn, compatibility, distanceKm, isMutualFit, rankCandidates } from '../src/lib/matching';
+import { ageOn, compatibility, distanceKm, findDailyMatch, isMutualFit, rankCandidates } from '../src/lib/matching';
 import type { Profile } from '../src/lib/types';
 
 const TODAY = new Date(2026, 11, 4, 10, 0); // Dec 4 2026, 10:00 local
@@ -129,10 +129,39 @@ describe('one match a day', () => {
     expect(unmatch(withChat, TODAY).conversations).toEqual({});
   });
 
-  it('does not re-roll on the same day when nobody fit', () => {
+  it('keeps looking the same day when nobody was available earlier', () => {
     const s1 = resolveDailyMatch(emptyMatchState(), me, [], TODAY);
     expect(s1.matchId).toBeNull();
     const s2 = resolveDailyMatch(s1, me, pool, new Date(2026, 11, 4, 18, 0));
-    expect(s2.matchId).toBeNull();
+    expect(s2.matchId).toBe('a');
+  });
+});
+
+describe('always a match when anyone compatible exists', () => {
+  it('prefers a full two-way fit', () => {
+    const pick = findDailyMatch(me, [man('far', { location: { city: 'Montreal', latitude: 45.5, longitude: -73.57 } }), man('fit')], [], TODAY);
+    expect(pick?.profile.id).toBe('fit');
+    expect(pick?.relaxed).toBe(false);
+  });
+  it('falls back to the closest person outside soft preferences', () => {
+    const older = man('older', { birthdate: '1980-01-01' }); // 46, outside 27–38
+    const pick = findDailyMatch(me, [older], [], TODAY);
+    expect(pick?.profile.id).toBe('older');
+    expect(pick?.relaxed).toBe(true);
+  });
+  it('picks the nearest when falling back', () => {
+    const montreal = man('mtl', { birthdate: '1980-01-01', location: { city: 'Montreal', latitude: 45.5, longitude: -73.57 } });
+    const toronto = man('to', { birthdate: '1980-01-01' });
+    expect(findDailyMatch(me, [montreal, toronto], [], TODAY)?.profile.id).toBe('to');
+  });
+  it('never relaxes gender, the pledge or deal-breakers', () => {
+    const strict = person('s', { preferences: { ...me.preferences, dealBreakers: { smoking: true, kidsMismatch: false, religionMismatch: false } } });
+    expect(findDailyMatch(strict, [person('w')], [], TODAY)).toBeNull(); // a woman, but strict seeks men
+    expect(findDailyMatch(strict, [man('np', { seriousCommitment: false })], [], TODAY)).toBeNull();
+    expect(findDailyMatch(strict, [man('smk', { lifestyle: { ...me.lifestyle, smoking: 'often' } })], [], TODAY)).toBeNull();
+    expect(findDailyMatch(strict, [man('x', { preferences: { ...me.preferences, seeking: 'man' } })], [], TODAY)).toBeNull(); // he seeks men
+  });
+  it('never repeats someone already shown', () => {
+    expect(findDailyMatch(me, [man('a')], ['a'], TODAY)).toBeNull();
   });
 });

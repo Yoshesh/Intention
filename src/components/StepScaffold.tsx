@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
 import { useAppState } from '../state/AppState';
-import { STEPS, toProfile, useDraft, validateStep, type Step } from '../state/Draft';
+import { STEPS, toProfile, useDraft, validateStep, withSuggestedAgeRange, type Step } from '../state/Draft';
 import { colors, space } from '../theme';
 import { Button, Progress, Screen, Title } from './ui';
 
@@ -14,7 +14,7 @@ import { Button, Progress, Screen, Title } from './ui';
 export function StepScaffold({ step, title, subtitle, children }: { step: Step; title: string; subtitle?: string; children: ReactNode }) {
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const editing = edit === '1';
-  const { draft } = useDraft();
+  const { draft, reset } = useDraft();
   const { profile, saveProfile } = useAppState();
   const [error, setError] = useState<string | null>(null);
   const index = STEPS.indexOf(step);
@@ -31,6 +31,7 @@ export function StepScaffold({ step, title, subtitle, children }: { step: Step; 
       await saveProfile(toProfile(draft, `me-${Date.now()}`));
       router.replace('/match');
     } else {
+      if (step === 'about') reset(withSuggestedAgeRange(draft));
       router.push(`/onboarding/${STEPS[index + 1]}`);
     }
   };

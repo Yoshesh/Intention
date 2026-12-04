@@ -1,4 +1,4 @@
-import { rankCandidates } from './matching';
+import { findDailyMatch } from './matching';
 import type { DailyMatchState, Profile } from './types';
 
 /** Local calendar day as yyyy-mm-dd. */
@@ -15,7 +15,8 @@ export function emptyMatchState(): DailyMatchState {
 
 /**
  * The rules of Intention:
- *  - One match per day, picked automatically (no swiping).
+ *  - One match per day, picked automatically (no swiping). If nobody fits every
+ *    preference, the closest compatible person is matched instead of nobody.
  *  - The match stays until you unmatch — a conversation can continue across days.
  *  - Unmatch works immediately, and then there are no more matches until tomorrow.
  *  - Nobody is ever shown to you twice.
@@ -36,10 +37,8 @@ export function resolveDailyMatch(
   // Unmatched earlier today: nothing more until tomorrow.
   if (state.day === today && state.unmatchedToday) return state;
 
-  // Already looked today and nobody fit: don't keep re-rolling.
-  if (state.day === today) return state;
-
-  const [best] = rankCandidates(me, pool, state.history, now);
+  // No match yet today (new member, or nobody was available earlier): look now.
+  const best = findDailyMatch(me, pool, state.history, now);
   return {
     ...state,
     day: today,
