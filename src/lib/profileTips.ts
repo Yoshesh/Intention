@@ -1,4 +1,6 @@
+import { tipsPrompt } from './aiPrompts';
 import { apiEnabled, imageFromDataUri, post } from './api';
+import { askClaude, pageClaude } from './claudeInPage';
 import { ageOn } from './matching';
 import { KIDS_ON_PROFILE } from './options';
 import type { Profile } from './types';
@@ -123,21 +125,64 @@ export function quickTips(p: Profile): ProfileTips {
   return { summary, strengths: strengths.slice(0, 3), tips: tips.slice(0, 5), source: 'quick' };
 }
 
-/** Asks the AI coach for tips; falls back to the on-device ones if it isn't available. */
-export async function getProfileTips(p: Profile): Promise<ProfileTips> {
-  if (!apiEnabled) return quickTips(p);
-  const res = await post<Omit<ProfileTips, 'source'>>('/profile/tips', {
-    profile: {
-      firstName: p.firstName,
-      age: ageOn(p.birthdate),
-      bio: p.bio,
-      interests: p.interests,
-      lifestyle: [KIDS_ON_PROFILE[p.lifestyle.kids], p.lifestyle.religion, `Drinks ${p.lifestyle.drinking}`, `Exercises ${p.lifestyle.exercise}`].filter(Boolean),
-      photoCount: p.photos?.length ?? 0,
-      verified: !!p.verified,
-    },
-    photos: (p.photos ?? []).slice(0, 4).map(imageFromDataUri).filter((x) => x !== null),
-  });
-  if (!res || !Array.isArray(res.tips)) return quickTips(p);
-  return { summary: res.summary, strengths: res.strengths ?? [], tips: res.tips, source: 'ai' };
+function facts(p: Profile) {
+  return {
+    firstName: p.firstName,
+    age: ageOn(p.birthdate),
+    bio: p.bio,
+    interests: p.interests,
+    lifestyle: [KIDS_ON_PROFILE[p.lifestyle.kids], p.lifestyle.religion, `Drinks ${p.lifestyle.drinking}`, `Exercises ${p.lifestyle.exercise}`].filter(Boolean) as string[],
+    photoCount: p.photos?.length ?? 0,
+    verified: !!p.verified,
+  };
+}
+
+function usable(t: unknown): t is Omit<ProfileTips, 'source'> {
+  const x = t as Partial<ProfileTips> | null;
+  return !!x && typeof x.summary === 'string' && Array.isArray(x.tips);
+}
+
+function tidy(t: Omit<ProfileTips, 'source'>): Omit<ProfileTips, 'source'> {
+  const areas: TipArea[] = ['bio', 'photos', 'interests', 'lifestyle', 'verification'];
+  return {
+    summary: t.summary,
+    strengths: (Array.isArray(t.strengths) ? t.strengths : []).filter((x) => typeof x === 'string').slice(0, 3),
+    tips: t.tips
+      .filter((x) => x && typeof x.title === 'string' && typeof x.suggestion === 'string')
+      .map((x) => ({ ...x, area: areas.includes(x.area) ? x.area : 'bio', example: typeof x.example === 'string' && x.example ? x.example : null }))
+      .slice(0, 5),
+  };
+}
+
+/** Where AI tips can come from here: our server, Claude in the page (web preview), or nowhere. */
+export async function aiCoach(): Promise<'server' | 'page' | null> {
+  if (apiEnabled) return 'server';
+  return (await pageClaude()) ? 'page' : null;
+}
+
+/**
+ * Tips for the profile. From the server's AI coach when there is one; from Claude in the page
+ * only when `askPage` is set (it spends the viewer's Claude usage, so only on a tap);
+ * otherwise the on-device quick tips.
+ */
+export async function getProfileTips(p: Profile, { askPage = false } = {}): Promise<ProfileTips> {
+  const photos = (p.photos ?? []).slice(0, 4).map(imageFromDataUri).filter((x) => x !== null);
+  if (apiEnabled) {
+    const res = await post<Omit<ProfileTips, 'source'>>('/profile/tips', { profile: facts(p), photos });
+    return usable(res) ? { ...tidy(res), source: 'ai' } : quickTips(p);
+  }
+  if (askPage) {
+    const f = facts(p);
+    const text = [
+      `First name: ${f.firstName}, age ${f.age}`,
+      `Bio: ${f.bio ? `"${f.bio}"` : '(empty)'}`,
+      `Interests: ${f.interests.join(', ') || '(none)'}`,
+      `Lifestyle: ${f.lifestyle.join(' · ')}`,
+      `Photos: ${f.photoCount}`,
+      `Selfie-verified: ${f.verified ? 'yes' : 'no'}`,
+    ].join('\n');
+    const asked = await askClaude<unknown>(tipsPrompt(text, photos.length), photos);
+    if (asked.ok && usable(asked.value)) return { ...tidy(asked.value), source: 'ai' };
+  }
+  return quickTips(p);
 }

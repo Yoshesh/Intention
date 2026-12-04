@@ -20,11 +20,16 @@ if (!src || !out) {
 }
 
 const jsDir = path.join(src, '_expo/static/js/web');
-const bundles = fs.readdirSync(jsDir).filter((f) => f.endsWith('.js'));
+const all = fs.readdirSync(jsDir).filter((f) => f.endsWith('.js'));
+// The app is one entry bundle. Libraries may split off chunks they load only on demand
+// (expo-camera's barcode scanner, which Intention never turns on): those are left out.
+const bundles = all.filter((f) => f.startsWith('entry-'));
 if (bundles.length !== 1) {
-  console.error(`expected one web bundle, found ${bundles.length}: set "asyncRoutes": false for expo-router in app.json`);
+  console.error(`expected one entry bundle, found ${bundles.length}: set "asyncRoutes": false for expo-router in app.json`);
   process.exit(1);
 }
+const skipped = all.filter((f) => !bundles.includes(f));
+if (skipped.length) console.log(`left out on-demand chunks: ${skipped.join(', ')}`);
 
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 let js = fs.readFileSync(path.join(jsDir, bundles[0]), 'utf8');

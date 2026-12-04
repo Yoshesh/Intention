@@ -15,6 +15,16 @@ export const CHALLENGES = {
 } as const;
 export type ChallengeId = keyof typeof CHALLENGES;
 
+/** The same gestures, said to the member ("We couldn't see you …"). */
+const TO_MEMBER: Record<ChallengeId, string> = {
+  'thumbs-up': 'giving a thumbs up',
+  'touch-nose': 'touching your nose',
+  'three-fingers': 'holding up three fingers',
+  'hand-cheek': 'resting a hand on your cheek',
+  peace: 'making a peace sign',
+  wave: 'waving at the camera',
+};
+
 export function isChallengeId(x: unknown): x is ChallengeId {
   return typeof x === 'string' && Object.hasOwn(CHALLENGES, x);
 }
@@ -52,7 +62,7 @@ export function toVerification(a: SelfieAssessment, challenge: ChallengeId): Ver
     return { status: 'failed', reason: 'We need to see just your face clearly. Try again in good light, facing the camera.' };
   }
   if (!a.challenge_done) {
-    return { status: 'failed', reason: `We couldn’t see you ${CHALLENGES[challenge]}. Give it another go.` };
+    return { status: 'failed', reason: `We couldn’t see you ${TO_MEMBER[challenge]}. Give it another go.` };
   }
   if (!a.same_person) {
     return { status: 'failed', reason: 'Your selfie doesn’t seem to match your profile photos. Make sure every photo is of you, then try again.' };

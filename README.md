@@ -16,7 +16,7 @@ A dating app for iPhone and Android, built only for serious relationships.
 | `sign-in` | Create an account or sign in |
 | `onboarding/about` | Name, birthday (18+), gender, who you want to meet, and the serious-relationship pledge |
 | `onboarding/photos` | 1–4 photos; each is checked to be a real photo (not a drawing, AI image or someone else) of one adult, face visible, appropriate |
-| `onboarding/verify` | Live selfie with the front camera while doing a random gesture; checked against the photos. Changing photos clears it |
+| `onboarding/verify` | Live selfie in an in-app front-camera view (no picking a file) while doing a random gesture; checked against the photos. Changing photos clears it |
 | `onboarding/location` | Your real location from the phone's GPS (no picking a city), plus maximum distance. Refreshed each time the app opens, rounded to ~1 km |
 | `onboarding/age` | The age range you want |
 | `onboarding/interests` | 3–10 interests in 7 groups |
@@ -81,7 +81,11 @@ ant auth login        # or set ANTHROPIC_API_KEY
 npm start             # http://localhost:8787
 ```
 
-Then start the app with `EXPO_PUBLIC_API_URL=http://<your computer's IP>:8787 npx expo start`. Without that variable (as in the preview link):
+Then start the app with `EXPO_PUBLIC_API_URL=http://<your computer's IP>:8787 npx expo start`.
+
+**Inside Claude (the preview link)** there is no server, so the page asks Claude directly, on the viewer's own Claude account after they allow it (`src/lib/claudeInPage.ts`, prompts in `src/lib/aiPrompts.ts`): photos are really checked, selfies really compared, and the Tips tab offers personal tips on a tap. `__tests__/ai.test.ts` checks these reach the same verdicts as the server. The viewer doesn't let pages use the camera or location, so in the preview the selfie step can be skipped (unverified) and a sample location used.
+
+**With neither** (a phone build without `EXPO_PUBLIC_API_URL`):
 
 - photos are accepted unchecked and ratings start at 1500,
 - the selfie step only checks that a selfie was taken, and says so on screen,

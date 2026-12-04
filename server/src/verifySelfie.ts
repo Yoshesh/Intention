@@ -25,7 +25,7 @@ export async function verifySelfie(selfie: ImageInput, challenge: ChallengeId, p
       {
         role: 'user',
         content: [
-          { type: 'text', text: `Live selfie. We asked them to be ${CHALLENGES[challenge]}:` },
+          { type: 'text', text: `Live selfie. We asked them to be photographed ${CHALLENGES[challenge]}:` },
           imageBlock(selfie),
           { type: 'text', text: `Their ${photos.length} profile photo${photos.length === 1 ? '' : 's'}:` },
           ...photos.map(imageBlock),

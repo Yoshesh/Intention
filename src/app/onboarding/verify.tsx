@@ -1,8 +1,9 @@
-import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { SelfieCamera } from '../../components/SelfieCamera';
 import { StepScaffold } from '../../components/StepScaffold';
+import { DEMO_MODE } from '../../data/demoPool';
 import { Button } from '../../components/ui';
 import { randomChallenge, verifySelfie, type VerificationResult } from '../../lib/verification';
 import { useDraft } from '../../state/Draft';
@@ -18,27 +19,15 @@ export default function VerifyStep() {
   const [challenge, setChallenge] = useState(() => randomChallenge());
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<VerificationResult | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [noCamera, setNoCamera] = useState(false);
 
-  const takeSelfie = async () => {
+  const onSelfie = async (base64: string, mediaType: string) => {
+    setCameraOpen(false);
     setResult(null);
-    // On the web the browser's own camera picker asks for access itself.
-    const permission = Platform.OS === 'web' ? { granted: true } : await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      setResult({ status: 'failed', reason: 'We need your camera for this. You can allow it in your phone’s settings.' });
-      return;
-    }
-    const shot = await ImagePicker.launchCameraAsync({
-      cameraType: ImagePicker.CameraType.front,
-      mediaTypes: ['images'],
-      allowsEditing: false,
-      quality: 0.5,
-      base64: true,
-    });
-    if (shot.canceled || !shot.assets[0]?.base64) return;
-    const asset = shot.assets[0];
     setBusy(true);
     try {
-      const r = await verifySelfie(asset.base64!, asset.mimeType ?? 'image/jpeg', challenge, draft.photos);
+      const r = await verifySelfie(base64, mediaType, challenge, draft.photos);
       setResult(r);
       if (r.status === 'verified') update({ verified: true, verifyLater: false });
       else if (r.status === 'unavailable') update({ verifyLater: true });
@@ -49,6 +38,17 @@ export default function VerifyStep() {
   };
 
   return (
+    <>
+    <SelfieCamera
+      visible={cameraOpen}
+      challenge={challenge}
+      onCapture={onSelfie}
+      onClose={() => setCameraOpen(false)}
+      onUnavailable={() => {
+        setCameraOpen(false);
+        setNoCamera(true);
+      }}
+    />
     <StepScaffold step="verify" title="Is it really you?" subtitle="A quick selfie keeps Intention honest. We compare it with your photos once, then throw it away.">
       {draft.verified ? (
         <View style={[s.card, { backgroundColor: colors.sageSoft }]} accessibilityRole="summary">
@@ -58,7 +58,7 @@ export default function VerifyStep() {
           <Text style={[type.title, { fontSize: 24, textAlign: 'center' }]}>You're verified</Text>
           <Text style={[type.small, { textAlign: 'center', marginTop: space.xs }]}>Your match will see a verified badge next to your name.</Text>
           {result?.demo ? (
-            <Text style={[type.small, s.note]}>Preview: the selfie was taken but not compared, because the AI check isn't connected here.</Text>
+            <Text style={[type.small, s.note]}>Preview: your selfie was taken with the camera but not compared, because the AI check isn't connected here.</Text>
           ) : null}
         </View>
       ) : (
@@ -76,12 +76,36 @@ export default function VerifyStep() {
             </View>
           ) : (
             <>
-              <Button title="📷  Open camera" variant="soft" onPress={takeSelfie} />
+              <Button
+                title="📷  Open camera"
+                variant="soft"
+                onPress={() => {
+                  setResult(null);
+                  setNoCamera(false);
+                  setCameraOpen(true);
+                }}
+              />
               <Pressable onPress={() => setChallenge((c) => randomChallenge(c.id))} style={{ alignSelf: 'center', padding: space.md }} accessibilityRole="button">
                 <Text style={{ color: colors.muted, fontFamily: fonts.sansMedium }}>Try a different pose</Text>
               </Pressable>
             </>
           )}
+
+          {noCamera ? (
+            <Text style={[type.body, { color: colors.danger, textAlign: 'center' }]} accessibilityRole="alert">
+              {Platform.OS === 'web'
+                ? 'This page isn’t allowed to use your camera. Allow the camera in your browser’s site settings, or verify in the Intention app on your phone.'
+                : 'We couldn’t start your camera. Close other apps using it and try again.'}
+            </Text>
+          ) : null}
+          {noCamera && DEMO_MODE && Platform.OS === 'web' && !draft.verifyLater ? (
+            <Pressable onPress={() => update({ verifyLater: true })} style={{ alignSelf: 'center', padding: space.md }} accessibilityRole="button">
+              <Text style={{ color: colors.muted, fontFamily: fonts.sansMedium, textAlign: 'center' }}>Preview only: skip for now (you won't be verified)</Text>
+            </Pressable>
+          ) : null}
+          {draft.verifyLater && !draft.verified ? (
+            <Text style={[type.small, { textAlign: 'center' }]}>You can carry on and verify later from your profile.</Text>
+          ) : null}
 
           {result && result.status !== 'verified' ? (
             <Text style={[type.body, { color: result.status === 'failed' ? colors.danger : colors.muted, textAlign: 'center' }]} accessibilityRole="alert">
@@ -91,6 +115,7 @@ export default function VerifyStep() {
         </>
       )}
     </StepScaffold>
+    </>
   );
 }
 

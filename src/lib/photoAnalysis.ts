@@ -9,7 +9,9 @@
  * it (as in the demo preview) photos are accepted and the rating starts at the default.
  */
 
+import { PHOTO_PROMPT, photoVerdict, type PhotoAnswer } from './aiPrompts';
 import { apiEnabled, post } from './api';
+import { askClaude } from './claudeInPage';
 
 export interface PhotoCheck {
   accepted: boolean;
@@ -22,6 +24,11 @@ export interface PhotoCheck {
 export const photoAnalysisEnabled = apiEnabled;
 
 export async function checkPhoto(base64: string, mediaType: string): Promise<PhotoCheck> {
+  if (!apiEnabled) {
+    // Inside Claude (the web preview), ask Claude directly. Elsewhere with no server, accept unchecked.
+    const asked = await askClaude<PhotoAnswer>(PHOTO_PROMPT, [{ data: base64, mediaType }], 'quick');
+    return asked.ok ? photoVerdict(asked.value) : { accepted: true, score: null };
+  }
   const body = await post<PhotoCheck>('/photos/analyze', { image: base64, mediaType });
   // Analysis is best-effort: if the server is off or down, accept the photo unscored.
   // The selfie check still has to match it before the profile counts as verified.

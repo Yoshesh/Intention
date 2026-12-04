@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Screen } from '../../../components/ui';
-import { getProfileTips, type ProfileTips, type TipArea } from '../../../lib/profileTips';
+import { aiCoach, getProfileTips, type ProfileTips, type TipArea } from '../../../lib/profileTips';
 import { useAppState } from '../../../state/AppState';
 import type { Step } from '../../../state/Draft';
 import { useEditStep } from '../../../state/useEditStep';
@@ -25,12 +25,16 @@ export default function TipsScreen() {
   const key = profile ? JSON.stringify(profile) : '';
   const [tips, setTips] = useState<ProfileTips | null>(cache?.key === key ? cache.tips : null);
   const [loading, setLoading] = useState(false);
+  const [coach, setCoach] = useState<'server' | 'page' | null>(null);
+  useEffect(() => {
+    aiCoach().then(setCoach);
+  }, []);
 
-  const load = async () => {
+  const load = async (askPage = false) => {
     if (!profile) return;
     setLoading(true);
     try {
-      const t = await getProfileTips(profile);
+      const t = await getProfileTips(profile, { askPage });
       cache = { key, tips: t };
       setTips(t);
     } finally {
@@ -40,7 +44,7 @@ export default function TipsScreen() {
 
   // Ask again whenever the profile changes.
   useEffect(() => {
-    if (cache?.key !== key) load();
+    if (cache?.key !== key) load(false);
     else setTips(cache.tips);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -97,11 +101,21 @@ export default function TipsScreen() {
             );
           })}
 
-          <Button title="Check again" variant="ghost" onPress={load} />
+          {coach === 'page' && tips.source === 'quick' ? (
+            <View style={s.coach}>
+              <Text style={[type.label, { marginBottom: space.xs }]}>Want a closer read?</Text>
+              <Text style={[type.small, { marginBottom: space.md }]}>Claude can read your bio and look at your photos, then give you personal tips. It uses your Claude account.</Text>
+              <Button title="✨  Get personal tips from Claude" onPress={() => load(true)} />
+            </View>
+          ) : (
+            <Button title="Check again" variant="ghost" onPress={() => load(tips.source === 'ai' && coach === 'page')} />
+          )}
           <Text style={[type.small, { textAlign: 'center', marginTop: space.sm }]}>
             {tips.source === 'ai'
-              ? 'Written by Intention’s AI coach from your profile and photos. Only you see these.'
-              : 'Quick tips from a few simple checks. The AI coach reads your bio and photos once it’s connected.'}
+              ? 'Written by Claude from your profile and photos. Only you see these.'
+              : coach
+                ? 'Quick tips from a few simple checks.'
+                : 'Quick tips from a few simple checks. The AI coach reads your bio and photos once it’s connected.'}
           </Text>
         </>
       )}
@@ -115,5 +129,6 @@ const s = StyleSheet.create({
   strengths: { backgroundColor: colors.sageSoft, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg },
   tip: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, ...shadow },
   area: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted, marginBottom: space.sm },
+  coach: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.md, borderWidth: 1, borderColor: colors.primarySoft },
   example: { borderLeftWidth: 3, borderLeftColor: colors.primarySoft, paddingLeft: space.md, marginTop: space.md },
 });
