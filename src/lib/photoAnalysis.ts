@@ -1,13 +1,15 @@
 /**
  * Client for the photo-analysis server (see server/).
  *
- * The server checks each photo (one adult, face clearly visible, appropriate)
+ * The server checks each photo (a real photo of one adult, face clearly visible, appropriate)
  * and returns a hidden 1–10 looks score used only to seed the member's hidden
  * match rating. The score is never shown in the app.
  *
  * Set EXPO_PUBLIC_API_URL to the server's address to turn analysis on. Without
  * it (as in the demo preview) photos are accepted and the rating starts at the default.
  */
+
+import { apiEnabled, post } from './api';
 
 export interface PhotoCheck {
   accepted: boolean;
@@ -17,24 +19,14 @@ export interface PhotoCheck {
   score: number | null;
 }
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
-
-export const photoAnalysisEnabled = Boolean(API_URL);
+export const photoAnalysisEnabled = apiEnabled;
 
 export async function checkPhoto(base64: string, mediaType: string): Promise<PhotoCheck> {
-  if (!API_URL) return { accepted: true, score: null };
-  try {
-    const res = await fetch(`${API_URL.replace(/\/$/, '')}/photos/analyze`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: base64, mediaType }),
-    });
-    if (!res.ok) return { accepted: true, score: null }; // analysis is best-effort; never block sign-up on it
-    const body = (await res.json()) as PhotoCheck;
-    return { accepted: !!body.accepted, reason: body.reason, score: typeof body.score === 'number' ? body.score : null };
-  } catch {
-    return { accepted: true, score: null };
-  }
+  const body = await post<PhotoCheck>('/photos/analyze', { image: base64, mediaType });
+  // Analysis is best-effort: if the server is off or down, accept the photo unscored.
+  // The selfie check still has to match it before the profile counts as verified.
+  if (!body) return { accepted: true, score: null };
+  return { accepted: !!body.accepted, reason: body.reason, score: typeof body.score === 'number' ? body.score : null };
 }
 
 /** Average of the scores we have for a member's photos, or null. */

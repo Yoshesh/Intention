@@ -2,6 +2,11 @@ import { z } from 'zod';
 
 /** What the model returns for one photo. */
 export const PhotoAssessment = z.object({
+  real_photograph: z
+    .boolean()
+    .describe(
+      'A genuine camera photo of a real, ordinary person. False for drawings, cartoons, avatars, AI-generated or heavily edited images, screenshots, memes, and photos of a celebrity, poster, magazine or another screen.',
+    ),
   single_person: z.boolean().describe('Exactly one person is the clear subject of the photo.'),
   face_clearly_visible: z.boolean().describe("The person's face is visible and recognisable (not hidden, heavily filtered, or tiny)."),
   appears_adult: z.boolean().describe('The person clearly appears to be an adult (18+). If in any doubt, false.'),
@@ -19,16 +24,12 @@ export interface PhotoResult {
   score: number | null;
 }
 
-export interface PhotoResult {
-  accepted: boolean;
-  reason?: string;
-  /** Hidden looks score (1–10) or null if the photo was not scored. */
-  score: number | null;
-}
-
 /** Turns the model's assessment into what the app needs. Exported for tests. */
 export function toResult(a: PhotoAssessment): PhotoResult {
   const score = Math.round(Math.min(10, Math.max(1, a.looks_score)) * 10) / 10;
+  if (!a.real_photograph) {
+    return { accepted: false, reason: 'This doesn’t look like a real photo of you. Please use a genuine, recent photo — no drawings, AI images or pictures of someone else.', score: null };
+  }
   if (!a.appears_adult) {
     return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
   }

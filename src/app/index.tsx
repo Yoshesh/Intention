@@ -17,5 +17,5 @@ export default function Index() {
   }
   if (!account) return <Redirect href="/sign-in" />;
   if (!profile) return <Redirect href="/onboarding/about" />;
-  return <Redirect href="/match" />;
+  return <Redirect href="/matches" />;
 }

@@ -1,31 +1,30 @@
-import { useState } from 'react';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { Portrait } from '../../components/Portrait';
-import { Button, Screen } from '../../components/ui';
-import { ageOn } from '../../lib/matching';
-import { cmToFeetInches, KIDS_ON_PROFILE } from '../../lib/options';
-import { useAppState } from '../../state/AppState';
-import { draftFromProfile, useDraft, type Step } from '../../state/Draft';
-import { colors, radius, shadow, space, type } from '../../theme';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { Portrait } from '../../../components/Portrait';
+import { Button, Screen } from '../../../components/ui';
+import { VerifiedBadge } from '../../../components/VerifiedBadge';
+import { ageOn } from '../../../lib/matching';
+import { cmToFeetInches, KIDS_ON_PROFILE } from '../../../lib/options';
+import { useAppState } from '../../../state/AppState';
+import { type Step } from '../../../state/Draft';
+import { useEditStep } from '../../../state/useEditStep';
+import { colors, radius, shadow, space, type } from '../../../theme';
 
-export default function Preferences() {
+export default function ProfileScreen() {
   const { profile, account, signOut } = useAppState();
-  const { reset } = useDraft();
+  const edit = useEditStep();
   const [confirmReset, setConfirmReset] = useState(false);
   if (!profile) return null;
 
   const p = profile.preferences;
-  const edit = (step: Step) => {
-    reset(draftFromProfile(profile));
-    router.push({ pathname: `/onboarding/${step}`, params: { edit: '1' } });
-  };
 
   const rows: { step: Step; title: string; summary: string }[] = [
     { step: 'about', title: 'About you', summary: `${profile.firstName}, ${ageOn(profile.birthdate)} · seeking ${p.seeking === 'man' ? 'men' : 'women'}` },
     { step: 'photos', title: 'Photos', summary: profile.photos?.length ? `${profile.photos.length} photo${profile.photos.length > 1 ? 's' : ''}` : 'No photos yet' },
+    { step: 'verify', title: 'Selfie check', summary: profile.verified ? 'Verified ✓' : 'Not verified yet: takes a few seconds' },
     { step: 'location', title: 'Where you are', summary: `${profile.location.city} · within ${p.maxDistanceKm} km` },
     { step: 'age', title: 'Ages you like', summary: `${p.minAge} – ${p.maxAge}` },
     { step: 'interests', title: 'What you love', summary: profile.interests.join(', ') },
@@ -46,6 +45,7 @@ export default function Preferences() {
       <View style={{ alignItems: 'center', marginBottom: space.xl }}>
         <Portrait id={profile.id} gender={profile.gender} photo={profile.photos?.[0]} size={104} shape="circle" />
         <Text style={[type.title, { marginTop: space.md }]}>{profile.firstName}</Text>
+        {profile.verified ? <View style={{ marginBottom: space.xs }}><VerifiedBadge /></View> : null}
         <Text style={type.small}>Changes apply from your next match.</Text>
       </View>
       <View style={s.list}>

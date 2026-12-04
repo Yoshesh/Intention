@@ -8,12 +8,9 @@ export default function MainLayout() {
   if (ready && (!account || !profile)) return <Redirect href="/" />;
 
   return (
-    <Stack
-      screenOptions={stackScreenOptions}
-    >
-      <Stack.Screen name="match" options={{ title: 'Today' }} />
+    <Stack screenOptions={stackScreenOptions}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="chat" options={{ title: '' }} />
-      <Stack.Screen name="preferences" options={{ title: 'Your profile' }} />
     </Stack>
   );
 }

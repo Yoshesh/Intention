@@ -87,7 +87,8 @@ function build(): Profile[] {
   return out;
 }
 
-const POOL = build();
+/** Most sample members have passed the selfie check; a few haven't yet. */
+const POOL = build().map((p, i) => ({ ...p, verified: (i * 7) % 10 < 7 }));
 
 /**
  * Sample members have no photos, so each gets a stand-in hidden rating as if

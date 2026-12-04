@@ -32,14 +32,14 @@ export default function PhotosStep() {
         return;
       }
       const uri = `data:${mediaType};base64,${asset.base64}`;
-      update((d) => ({ photos: [...d.photos, uri], photoScores: [...d.photoScores, check.score] }));
+      update((d) => ({ photos: [...d.photos, uri], photoScores: [...d.photoScores, check.score], verified: false }));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = (i: number) =>
-    update((d) => ({ photos: d.photos.filter((_, j) => j !== i), photoScores: d.photoScores.filter((_, j) => j !== i) }));
+    update((d) => ({ photos: d.photos.filter((_, j) => j !== i), photoScores: d.photoScores.filter((_, j) => j !== i), verified: false }));
 
   const slots = Array.from({ length: MAX_PHOTOS }, (_, i) => draft.photos[i] ?? null);
 
@@ -83,7 +83,7 @@ export default function PhotosStep() {
         </Text>
       ) : null}
       <Text style={[type.small, { marginTop: space.xl }]}>
-        Just you, on your own, with your face clearly visible. Group shots and photos of children can't be used.
+        Real, recent photos of just you, with your face clearly visible. Drawings, AI images, group shots and photos of anyone else can't be used. Next, a quick selfie confirms they're you.
       </Text>
     </StepScaffold>
   );

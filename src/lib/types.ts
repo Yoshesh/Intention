@@ -66,6 +66,8 @@ export interface Profile {
   preferences: Preferences;
   /** Every member must affirm they are here for a committed relationship. */
   seriousCommitment: boolean;
+  /** Passed the live-selfie check against their photos. */
+  verified?: boolean;
 }
 
 export interface Account {

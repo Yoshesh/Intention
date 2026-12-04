@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
 import { averageScore } from '../lib/photoAnalysis';
@@ -18,6 +18,10 @@ export function StepScaffold({ step, title, subtitle, children }: { step: Step; 
   const { draft, reset } = useDraft();
   const { profile, saveProfile } = useAppState();
   const [error, setError] = useState<string | null>(null);
+  // Clear the warning as soon as the step is complete.
+  useEffect(() => {
+    if (error && !validateStep(step, draft)) setError(null);
+  }, [error, step, draft]);
   const index = STEPS.indexOf(step);
   const last = index === STEPS.length - 1;
 
@@ -30,7 +34,7 @@ export function StepScaffold({ step, title, subtitle, children }: { step: Step; 
       router.back();
     } else if (last) {
       await saveProfile(toProfile(draft, `me-${Date.now()}`), averageScore(draft.photoScores));
-      router.replace('/match');
+      router.replace('/matches');
     } else {
       if (step === 'about') reset(withSuggestedAgeRange(draft));
       router.push(`/onboarding/${STEPS[index + 1]}`);

@@ -21,7 +21,7 @@ export default function Chat() {
   const [text, setText] = useState('');
   const list = useRef<FlatList>(null);
 
-  if (!profile || !currentMatch) return <Redirect href="/match" />;
+  if (!profile || !currentMatch) return <Redirect href="/matches" />;
   const messages = match.conversations[currentMatch.id] ?? [];
 
   const send = (body = text) => {

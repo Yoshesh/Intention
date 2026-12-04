@@ -25,7 +25,7 @@ export default function SignIn() {
     setError(null);
     await signIn(email);
     if (profile) {
-      router.replace('/match');
+      router.replace('/matches');
     } else {
       reset(blankDraft());
       router.replace('/onboarding/about');
@@ -81,7 +81,7 @@ export default function SignIn() {
           style={{ marginTop: space.sm }}
           onPress={() => {
             signInAsSample();
-            router.replace('/match');
+            router.replace('/matches');
           }}
         />
       ) : null}

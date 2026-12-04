@@ -12,6 +12,7 @@ function complete(): Draft {
     gender: 'woman',
     seriousCommitment: true,
     photos: ['data:image/jpeg;base64,AAAA'],
+    verified: true,
     photoScores: [null],
     location: { city: 'Toronto', latitude: 43.65, longitude: -79.38 },
     interests: ['Hiking', 'Cooking', 'Reading'],
@@ -33,6 +34,11 @@ describe('onboarding validation', () => {
   });
   it('requires at least one photo', () => {
     expect(validateStep('photos', { ...complete(), photos: [] })).toMatch(/photo/);
+  });
+  it('needs the selfie check, unless the check was unavailable', () => {
+    expect(validateStep('verify', { ...complete(), verified: false })).toMatch(/selfie/);
+    expect(validateStep('verify', { ...complete(), verified: false, verifyLater: true })).toBeNull();
+    expect(toProfile(complete(), 'id1').verified).toBe(true);
   });
   it('requires at least 3 interests', () => {
     expect(validateStep('interests', { ...complete(), interests: ['Hiking'] })).not.toBeNull();

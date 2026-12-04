@@ -15,15 +15,17 @@ A dating app for iPhone and Android, built only for serious relationships.
 |---|---|
 | `sign-in` | Create an account or sign in |
 | `onboarding/about` | Name, birthday (18+), gender, who you want to meet, and the serious-relationship pledge |
-| `onboarding/photos` | 1–4 photos; each is checked (one adult, face visible, appropriate) |
+| `onboarding/photos` | 1–4 photos; each is checked to be a real photo (not a drawing, AI image or someone else) of one adult, face visible, appropriate |
+| `onboarding/verify` | Live selfie with the front camera while doing a random gesture; checked against the photos. Changing photos clears it |
 | `onboarding/location` | Your current location (GPS) or a city, plus maximum distance |
 | `onboarding/age` | The age range you want |
 | `onboarding/interests` | 3–10 interests in 7 groups |
 | `onboarding/lifestyle` | Kids, faith, drinking, smoking, exercise, diet, daily rhythm, and deal-breakers |
 | `onboarding/looks` | Your height and build, plus the height range and builds you're drawn to |
-| `match` | Today's match: compatibility, shared interests, key facts, **Start talking**, **Unmatch** |
+| **Matches** tab | Today's match (with a verified badge), **Say hi**, **Not for me**, and everyone you've matched with before |
+| **Tips** tab | Coaching to make your profile more authentic: what's working, and specific fixes that open the right edit screen |
+| **Profile** tab | Edit any of the above, verify, or start over; changes apply from your next match |
 | `chat` | The conversation, with starter questions based on your shared interests |
-| `preferences` | Edit any of the above; changes apply from your next match |
 
 ## How matching works
 
@@ -54,9 +56,15 @@ npm run typecheck
 
 To build for the App Store and Google Play: `npx eas-cli@latest build --platform all`.
 
-## Photo analysis server
+## AI server
 
-`server/` is a small Node service the app calls to check photos, so the Anthropic API key never ships inside the app.
+`server/` is a small Node service for the AI features, so the Anthropic API key never ships inside the app:
+
+| Endpoint | What it does |
+|---|---|
+| `POST /photos/analyze` | Real photo of one adult, face visible, appropriate; returns a hidden looks score |
+| `POST /verify/selfie` | Live selfie + gesture + matches the profile photos → `verified`, `failed` (with what to fix) or `unavailable` |
+| `POST /profile/tips` | Reads the bio, interests, lifestyle and photos and returns kind, specific tips for a more authentic profile |
 
 ```bash
 cd server && npm install && npm run build
@@ -64,10 +72,15 @@ ant auth login        # or set ANTHROPIC_API_KEY
 npm start             # http://localhost:8787
 ```
 
-Then start the app with `EXPO_PUBLIC_API_URL=http://<your computer's IP>:8787 npx expo start`. Without that variable, photos are accepted unchecked and ratings start at 1500. That is how the preview link works.
+Then start the app with `EXPO_PUBLIC_API_URL=http://<your computer's IP>:8787 npx expo start`. Without that variable (as in the preview link):
 
-- The model defaults to `claude-opus-5-5`. Set `INTENTION_PHOTO_MODEL` to use a cheaper model for photo checks.
-- If the model declines, the API retries on a fallback model in the same call. If that also declines, the photo is accepted unscored.
+- photos are accepted unchecked and ratings start at 1500,
+- the selfie step only checks that a selfie was taken, and says so on screen,
+- the Tips tab shows quick on-device tips instead of the AI coach.
+
+- The model defaults to `claude-opus-5-5`. Set `INTENTION_MODEL` to use another.
+- If the model declines, the API retries on a fallback model in the same call. If that also declines: the photo is accepted unscored, verification answers `unavailable` (the member can carry on and verify later from their profile), and tips fall back to the on-device ones.
+- The selfie is sent once for the check and never stored or shown.
 - For the web build, set `ALLOWED_ORIGINS`.
 
 ## Prototype status
@@ -77,7 +90,8 @@ This version runs entirely on the device, so you can try every screen now. Befor
 - **Accounts:** sign-in checks the format of what you type but does not authenticate yet (`signIn` in `src/state/AppState.tsx`). Replace it with real auth, such as Sign in with Apple, Google, or email codes. Signing out currently clears the local profile.
 - **Members:** matches come from a generated **demo pool** (`src/data/demoPool.ts`). Replace `getMemberPool()` with an API call.
 - **Chat:** messages are stored on the device. Real-time delivery needs a server.
-- **Photos, verification, reporting and blocking** are not built yet. A serious-relationship app should have ID or selfie verification and a report button before launch.
+- **Reporting and blocking** are not built yet. A serious-relationship app should have a report button before launch.
+- **Verification:** the selfie check uses Claude to compare images. Before launch, consider a dedicated liveness and face-match provider, which are built and audited for spoofing (masks, replayed video), and keep the verified flag on the server so it can't be set by editing the app.
 - **Hidden ratings live on the device** in this prototype, and the server returns the photo score to the app. Anyone who inspects the app's storage or network traffic could see them. Before launch, store photos, scores and ratings on the server only, and require a signed-in member to call `/photos/analyze` (see the TODO in `server/src/index.ts`).
-- **Legal:** scoring photos and ranking people with a hidden rating is automated profiling. Laws such as the EU's GDPR require you to disclose it in your privacy policy, and photo analysis may count as biometric processing under Illinois' BIPA and similar laws. Get legal advice before launch, and test the scores for bias across groups.
+- **Legal:** scoring photos and ranking people with a hidden rating is automated profiling. Laws such as the EU's GDPR require you to disclose it in your privacy policy, and photo analysis and the selfie face match are likely to count as biometric processing under Illinois' BIPA and similar laws, which require written consent before the check and a retention policy. Get legal advice before launch, and test the scores for bias across groups.
 - The daily match should be chosen **on the server**, so that two people get each other as their match on the same day.

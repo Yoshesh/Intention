@@ -48,7 +48,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Intention needs your photos so you can add them to your profile.",
-          "cameraPermission": false
+          "cameraPermission": "Intention uses your camera for a quick selfie that confirms your photos are really you."
         }
       ]
     ]

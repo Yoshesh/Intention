@@ -1,19 +1,21 @@
-import { Link, router, Stack, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState as RNAppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { Portrait } from '../../components/Portrait';
-import { Button, Screen } from '../../components/ui';
-import { ageOn, distanceKm, isMutualFit } from '../../lib/matching';
-import { cmToFeetInches, KIDS_ON_PROFILE } from '../../lib/options';
-import { useCountdownToNextMatch } from '../../lib/useCountdown';
-import { whyYouClick } from '../../lib/whyYouClick';
-import { useAppState } from '../../state/AppState';
-import { colors, fonts, radius, shadow, space, type } from '../../theme';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { Portrait } from '../../../components/Portrait';
+import { Button, Screen } from '../../../components/ui';
+import { VerifiedBadge } from '../../../components/VerifiedBadge';
+import { ageOn, distanceKm, isMutualFit } from '../../../lib/matching';
+import { cmToFeetInches, KIDS_ON_PROFILE } from '../../../lib/options';
+import { useCountdownToNextMatch } from '../../../lib/useCountdown';
+import { whyYouClick } from '../../../lib/whyYouClick';
+import { useAppState } from '../../../state/AppState';
+import type { Profile } from '../../../lib/types';
+import { colors, fonts, radius, shadow, space, type } from '../../../theme';
 
 export default function MatchScreen() {
-  const { profile, currentMatch, match, refreshMatch, unmatch } = useAppState();
+  const { profile, currentMatch, match, pool, refreshMatch, unmatch } = useAppState();
   const countdown = useCountdownToNextMatch();
   const [letGo, setLetGo] = useState(false);
   const { width } = useWindowDimensions();
@@ -26,25 +28,20 @@ export default function MatchScreen() {
     return () => sub.remove();
   }, [refreshMatch]);
 
-  const header = (
-    <Stack.Screen
-      options={{
-        headerRight: () => (
-          <Link href="/preferences" style={{ color: colors.primary, fontSize: 16, fontFamily: fonts.sansMedium, paddingHorizontal: space.lg }}>
-            Profile
-          </Link>
-        ),
-      }}
-    />
-  );
-
   if (!profile) return null;
+
+  // Everyone you've been matched with before, newest first. They won't be shown to you again.
+  const past = match.history
+    .filter((id) => id !== match.matchId)
+    .reverse()
+    .map((id) => pool.find((p) => p.id === id))
+    .filter((p): p is Profile => !!p);
+  const earlier = past.length ? <PastMatches people={past} /> : null;
 
   if (!currentMatch) {
     const resting = match.unmatchedToday;
     return (
       <Screen>
-        {header}
         <View style={s.empty}>
           <Text style={s.moon}>{resting ? '🌙' : '🌿'}</Text>
           <Text style={[type.title, { textAlign: 'center' }]}>{resting ? "That's all for today" : 'Still looking for you'}</Text>
@@ -53,8 +50,9 @@ export default function MatchScreen() {
               ? 'Take a breath. Someone new arrives at midnight, in about ' + countdown + '.'
               : "We couldn't find anyone just yet. Widening your preferences can help, or check back tomorrow."}
           </Text>
-          {resting ? null : <Button title="Adjust my preferences" variant="soft" onPress={() => router.push('/preferences')} />}
+          {resting ? null : <Button title="Adjust my preferences" variant="soft" onPress={() => router.push('/profile')} />}
         </View>
+        {earlier}
       </Screen>
     );
   }
@@ -79,7 +77,6 @@ export default function MatchScreen() {
         </>
       }
     >
-      {header}
       <ConfirmDialog
         visible={letGo}
         title={`Let ${first} go?`}
@@ -100,7 +97,8 @@ export default function MatchScreen() {
           <Text style={type.display}>
             {first}, <Text style={{ fontFamily: fonts.serifRegular }}>{ageOn(currentMatch.birthdate)}</Text>
           </Text>
-          <Text style={[type.small, { marginTop: 2 }]}>
+          {currentMatch.verified ? <VerifiedBadge /> : null}
+          <Text style={[type.small, { marginTop: space.sm }]}>
             {currentMatch.location.city} · {km < 2 ? 'just around the corner' : `${km} km away`}
           </Text>
           {currentMatch.bio ? <Text style={[type.quote, { marginTop: space.lg }]}>“{currentMatch.bio}”</Text> : null}
@@ -131,7 +129,31 @@ export default function MatchScreen() {
       </View>
 
       <Text style={[type.small, { marginTop: space.xl, textAlign: 'center' }]}>No rush. {first} stays until one of you moves on.</Text>
+      {earlier}
     </Screen>
+  );
+}
+
+function PastMatches({ people }: { people: Profile[] }) {
+  return (
+    <View style={{ marginTop: space.xxl }}>
+      <Text style={[type.label, { marginBottom: space.xs }]}>Earlier matches</Text>
+      <Text style={[type.small, { marginBottom: space.md }]}>People you've met here before. You've both moved on, so they won't come up again.</Text>
+      <View style={s.pastList}>
+        {people.map((p, i) => (
+          <View key={p.id} style={[s.pastRow, i > 0 && s.pastDivider]}>
+            <Portrait id={p.id} gender={p.gender} photo={p.photos?.[0] ?? p.photoUrl} size={44} shape="circle" />
+            <View style={{ flex: 1 }}>
+              <Text style={type.heading}>
+                {p.firstName}, {ageOn(p.birthdate)}
+              </Text>
+              <Text style={type.small}>{p.location.city}</Text>
+            </View>
+            {p.verified ? <VerifiedBadge small /> : null}
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -146,4 +168,7 @@ const s = StyleSheet.create({
   fact: { backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: space.md + 2, paddingVertical: 7, borderWidth: 1, borderColor: colors.border },
   factShared: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
   factText: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink },
+  pastList: { backgroundColor: colors.card, borderRadius: radius.lg, ...shadow },
+  pastRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
+  pastDivider: { borderTopWidth: 1, borderTopColor: colors.border },
 });

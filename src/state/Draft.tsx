@@ -14,6 +14,10 @@ export interface Draft {
   /** Hidden looks scores from photo analysis, one per photo (null = not analysed). Never shown. */
   photoScores: (number | null)[];
   seriousCommitment: boolean;
+  /** Passed the live-selfie check against the current photos. Reset whenever the photos change. */
+  verified: boolean;
+  /** The check couldn't run (service unavailable): they may carry on and verify later. */
+  verifyLater: boolean;
   location: Location | null;
   interests: string[];
   lifestyle: Partial<Lifestyle>;
@@ -24,7 +28,7 @@ export interface Draft {
 export const MIN_PHOTOS = 1;
 export const MAX_PHOTOS = 4;
 
-export const STEPS = ['about', 'photos', 'location', 'age', 'interests', 'lifestyle', 'looks'] as const;
+export const STEPS = ['about', 'photos', 'verify', 'location', 'age', 'interests', 'lifestyle', 'looks'] as const;
 export type Step = (typeof STEPS)[number];
 
 const DEFAULT_AGE_RANGE = { minAge: 25, maxAge: 38 };
@@ -52,6 +56,8 @@ export function blankDraft(): Draft {
     photos: [],
     photoScores: [],
     seriousCommitment: false,
+    verified: false,
+    verifyLater: false,
     location: null,
     interests: [],
     lifestyle: {},
@@ -74,6 +80,8 @@ export function draftFromProfile(p: Profile): Draft {
     ...p,
     photos,
     photoScores: photos.map(() => null),
+    verified: p.verified ?? false,
+    verifyLater: false,
     lifestyle: { ...p.lifestyle },
     looks: { ...p.looks },
     preferences: { ...p.preferences },
@@ -99,6 +107,8 @@ export function validateStep(step: Step, d: Draft, today: Date = new Date()): st
       if (d.photos.length < MIN_PHOTOS) return 'Add at least one photo where your face is clearly visible.';
       if (d.photos.length > MAX_PHOTOS) return `You can add up to ${MAX_PHOTOS} photos.`;
       return null;
+    case 'verify':
+      return d.verified || d.verifyLater ? null : 'Take a quick selfie so we know your photos are really you.';
     case 'location':
       return d.location ? null : 'Please set your location.';
     case 'age':
@@ -130,6 +140,7 @@ export function toProfile(d: Draft, id: string, steps: readonly Step[] = STEPS):
     bio: d.bio.trim(),
     photos: d.photos,
     seriousCommitment: d.seriousCommitment,
+    verified: d.verified,
     location: d.location!,
     interests: d.interests,
     lifestyle: d.lifestyle as Lifestyle,

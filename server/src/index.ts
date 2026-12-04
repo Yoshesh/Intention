@@ -1,10 +1,15 @@
 /**
- * Intention API server: photo analysis.
+ * Intention API server.
  *
- *   ANTHROPIC_API_KEY=... npm start       (or `ant auth login` first)
+ *   ant auth login   # or set ANTHROPIC_API_KEY
+ *   npm start
  *
- * POST /photos/analyze  { image: <base64>, mediaType: "image/jpeg" }
- *   → { accepted: boolean, reason?: string, score: number | null }
+ * POST /photos/analyze   { image, mediaType }
+ *   → { accepted, reason?, score }            real photo of one adult, face visible; hidden looks score
+ * POST /verify/selfie    { selfie: {data, mediaType}, challenge, photos: [{data, mediaType}] }
+ *   → { status: 'verified' | 'failed' | 'unavailable', reason? }
+ * POST /profile/tips     { profile: {...}, photos: [{data, mediaType}] }
+ *   → { summary, strengths[], tips[] }
  *
  * The phone app calls this so the API key never ships inside the app.
  */
@@ -12,12 +17,20 @@ import http from 'node:http';
 
 import Anthropic from '@anthropic-ai/sdk';
 
-import { ALLOWED_TYPES, analyzePhoto, type AllowedType } from './analyzePhoto.js';
+import { analyzePhoto } from './analyzePhoto.js';
+import { ALLOWED_TYPES, type AllowedType, type ImageInput } from './claude.js';
+import { profileTips } from './profileTips.js';
+import type { ProfileForTips } from './tips.js';
+import { isChallengeId } from './verification.js';
+import { verifySelfie } from './verifySelfie.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
-const MAX_BODY_BYTES = 8 * 1024 * 1024; // ~6 MB image after base64
+const MAX_BODY_BYTES = 16 * 1024 * 1024; // a selfie plus four profile photos
+const MAX_PHOTOS = 4;
 // Comma-separated origins allowed to call from a browser (the web build). Phones don't need this.
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+
+class BadInput extends Error {}
 
 function send(res: http.ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -31,7 +44,7 @@ function readBody(req: http.IncomingMessage): Promise<string> {
     req.on('data', (c: Buffer) => {
       size += c.length;
       if (size > MAX_BODY_BYTES) {
-        reject(new Error('too large'));
+        reject(new BadInput('Request too large.'));
         req.destroy();
       } else chunks.push(c);
     });
@@ -39,6 +52,65 @@ function readBody(req: http.IncomingMessage): Promise<string> {
     req.on('error', reject);
   });
 }
+
+async function readJson(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+  try {
+    const body = JSON.parse(await readBody(req));
+    if (body && typeof body === 'object') return body;
+  } catch (e) {
+    if (e instanceof BadInput) throw e;
+  }
+  throw new BadInput('Send a JSON object.');
+}
+
+function image(x: unknown, what: string): ImageInput {
+  const i = x as Partial<ImageInput> | null;
+  if (!i || typeof i.data !== 'string' || !i.data || !ALLOWED_TYPES.includes(i.mediaType as AllowedType)) {
+    throw new BadInput(`${what} must be { data: <base64>, mediaType: ${ALLOWED_TYPES.join(' | ')} }`);
+  }
+  return { data: i.data, mediaType: i.mediaType as AllowedType };
+}
+
+function images(x: unknown, what: string, min: number): ImageInput[] {
+  if (!Array.isArray(x) || x.length < min || x.length > MAX_PHOTOS) throw new BadInput(`${what} must hold ${min}–${MAX_PHOTOS} images.`);
+  return x.map((i, n) => image(i, `${what}[${n}]`));
+}
+
+function strings(x: unknown, max: number): string[] {
+  return Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string').map((s) => s.slice(0, 200)).slice(0, max) : [];
+}
+
+function profileInput(x: unknown): ProfileForTips {
+  const p = (x ?? {}) as Record<string, unknown>;
+  if (typeof p.firstName !== 'string' || typeof p.age !== 'number') throw new BadInput('profile needs firstName and age.');
+  return {
+    firstName: p.firstName.slice(0, 60),
+    age: p.age,
+    bio: typeof p.bio === 'string' ? p.bio.slice(0, 1000) : '',
+    interests: strings(p.interests, 20),
+    lifestyle: strings(p.lifestyle, 12),
+    photoCount: typeof p.photoCount === 'number' ? p.photoCount : 0,
+    verified: p.verified === true,
+  };
+}
+
+const routes: Record<string, (body: Record<string, unknown>) => Promise<unknown>> = {
+  '/photos/analyze': async (b) => {
+    const { data, mediaType } = image({ data: b.image, mediaType: b.mediaType }, 'image');
+    return analyzePhoto(data, mediaType);
+  },
+  '/verify/selfie': async (b) => {
+    if (!isChallengeId(b.challenge)) throw new BadInput('Unknown challenge.');
+    return verifySelfie(image(b.selfie, 'selfie'), b.challenge, images(b.photos, 'photos', 1));
+  },
+  '/profile/tips': async (b) => {
+    const tips = await profileTips(profileInput(b.profile), b.photos === undefined ? [] : images(b.photos, 'photos', 0));
+    if (!tips) throw new Unavailable();
+    return tips;
+  },
+};
+
+class Unavailable extends Error {}
 
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
@@ -48,32 +120,29 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   }
   if (req.method === 'OPTIONS') return void res.writeHead(204).end();
-
   if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true });
-  if (req.method !== 'POST' || req.url !== '/photos/analyze') return send(res, 404, { error: 'not found' });
+
+  const route = req.method === 'POST' ? routes[req.url ?? ''] : undefined;
+  if (!route) return send(res, 404, { error: 'not found' });
 
   // TODO(auth): require a signed-in member's session token here before spending API credits.
-  let image: string, mediaType: string;
   try {
-    ({ image, mediaType } = JSON.parse(await readBody(req)));
-  } catch {
-    return send(res, 400, { error: 'Send JSON: { image: <base64>, mediaType }' });
-  }
-  if (typeof image !== 'string' || !image || !ALLOWED_TYPES.includes(mediaType as AllowedType)) {
-    return send(res, 400, { error: `image must be base64; mediaType one of ${ALLOWED_TYPES.join(', ')}` });
-  }
-
-  try {
-    send(res, 200, await analyzePhoto(image, mediaType as AllowedType));
+    send(res, 200, await route(await readJson(req)));
   } catch (error) {
+    if (error instanceof BadInput) return send(res, 400, { error: error.message });
+    if (error instanceof Unavailable) return send(res, 503, { error: 'Not available right now.' });
     if (error instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'Busy, try again shortly.' });
     if (error instanceof Anthropic.BadRequestError) return send(res, 400, { error: 'That image could not be read.' });
     if (error instanceof Anthropic.AuthenticationError) {
-      console.error('Anthropic credentials missing or invalid: set ANTHROPIC_API_KEY or run `ant auth login`.');
-      return send(res, 503, { error: 'Photo checks are unavailable.' });
+      console.error('Anthropic credentials missing or invalid: run `ant auth login` or set ANTHROPIC_API_KEY.');
+      return send(res, 503, { error: 'Not available right now.' });
     }
-    console.error('photo analysis failed:', error instanceof Anthropic.APIError ? `${error.status} ${error.message}` : error);
-    send(res, 502, { error: 'Photo checks are unavailable.' });
+    if (error instanceof Anthropic.APIConnectionError) {
+      console.error('Could not reach the Anthropic API:', error.message);
+      return send(res, 503, { error: 'Not available right now.' });
+    }
+    console.error(`${req.url} failed:`, error instanceof Anthropic.APIError ? `${error.status} ${error.message}` : error);
+    send(res, 502, { error: 'Not available right now.' });
   }
 });
 

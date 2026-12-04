@@ -37,17 +37,18 @@ js = js.replace(/uri:"\/(assets\/[^"]+)"/g, (whole, rel) => {
   return `uri:"data:${mime};base64,${fs.readFileSync(file).toString('base64')}"`;
 });
 
-// Fonts are exported as `m.exports="/assets/....ttf"`. Inline only the faces the theme uses.
-const usedFonts = new Set(
-  [...fs.readFileSync(new URL('../src/theme/index.ts', import.meta.url), 'utf8').matchAll(/'((?:Fraunces|DMSans)_[A-Za-z0-9_]+)'/g)].map((m) => m[1]),
-);
+// Fonts are exported as `<module>.exports="/assets/....ttf"`. Inline only the faces the theme uses.
+const usedFonts = new Set([
+  ...[...fs.readFileSync(new URL('../src/theme/index.ts', import.meta.url), 'utf8').matchAll(/'((?:Fraunces|DMSans)_[A-Za-z0-9_]+)'/g)].map((m) => m[1]),
+  'Ionicons', // tab bar icons
+]);
 let fontsInlined = 0;
-js = js.replace(/m\.exports="\/(assets\/[^"]+\.(?:ttf|otf))"/g, (whole, rel) => {
+js = js.replace(/\b(\w+)\.exports="\/(assets\/[^"]+\.(?:ttf|otf))"/g, (whole, mod, rel) => {
   const file = path.join(src, rel);
   const face = path.basename(file).split('.')[0];
   if (!usedFonts.has(face) || !fs.existsSync(file)) return whole;
   fontsInlined++;
-  return `m.exports="data:${MIME[path.extname(file)]};base64,${fs.readFileSync(file).toString('base64')}"`;
+  return `${mod}.exports="data:${MIME[path.extname(file)]};base64,${fs.readFileSync(file).toString('base64')}"`;
 });
 console.log(`inlined ${fontsInlined} of ${usedFonts.size} theme fonts`);
 
