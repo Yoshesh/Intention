@@ -44,7 +44,7 @@ js = js.replace(/uri:"\/(assets\/[^"]+)"/g, (whole, rel) => {
 
 // Fonts are exported as `<module>.exports="/assets/....ttf"`. Inline only the faces the theme uses.
 const usedFonts = new Set([
-  ...[...fs.readFileSync(new URL('../src/theme/index.ts', import.meta.url), 'utf8').matchAll(/'((?:Fraunces|DMSans)_[A-Za-z0-9_]+)'/g)].map((m) => m[1]),
+  ...[...fs.readFileSync(new URL('../src/theme/index.ts', import.meta.url), 'utf8').matchAll(/'((?:Cinzel|CormorantGaramond|DMSans)_[A-Za-z0-9_]+)'/g)].map((m) => m[1]),
   'Ionicons', // tab bar icons
 ]);
 let fontsInlined = 0;
@@ -64,12 +64,12 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Intention</title>
 <style>
-html,body{height:100%;margin:0;background:#FBF6F0}
+html,body{height:100%;margin:0;background:#0C0B09}
 body{overflow:hidden}
 #root{display:flex;height:100%;flex:1}
 /* On wide screens, show the app at phone size. */
 @media (min-width:600px){
-  body{background:#E9E1D7}
+  body{background:#050403}
   #root{max-width:430px;margin:0 auto;box-shadow:0 0 0 1px #E2D8CF,0 24px 60px rgba(31,26,36,.12)}
 }
 </style>

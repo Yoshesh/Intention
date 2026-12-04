@@ -40,7 +40,8 @@ export default function SignIn() {
           <Portrait id="hero-c" gender="man" size={118} shape="circle" style={s.p2} />
           <Portrait id="hero-e" gender="woman" size={84} shape="circle" style={s.p3} />
         </View>
-        <Text style={s.wordmark}>intention</Text>
+        <Text style={s.wordmark}>INTENTION</Text>
+        <View style={s.rule} />
         <Text style={s.tagline}>One person a day.{'\n'}Time to actually get to know them.</Text>
         <Text style={[type.body, { color: colors.muted, marginTop: space.md }]}>
           No swiping, no endless feed. Just someone who wants the same things you do.
@@ -113,7 +114,8 @@ const s = StyleSheet.create({
   p1: { position: 'absolute', left: 0, top: 30, borderWidth: 4, borderColor: colors.bg },
   p2: { position: 'absolute', left: 70, top: 0, borderWidth: 4, borderColor: colors.bg },
   p3: { position: 'absolute', left: 168, top: 44, borderWidth: 4, borderColor: colors.bg },
-  wordmark: { fontFamily: fonts.serifItalic, fontSize: 52, lineHeight: 58, color: colors.primary, letterSpacing: -1 },
+  wordmark: { fontFamily: fonts.display, fontSize: 40, lineHeight: 48, color: colors.gold, letterSpacing: 7 },
+  rule: { width: 56, height: 1, backgroundColor: colors.goldDeep, marginTop: space.sm, marginBottom: space.xs },
   tagline: { ...type.title, fontSize: 26, lineHeight: 33, marginTop: space.sm },
   error: { ...type.small, color: colors.danger, marginTop: -space.sm, marginBottom: space.md },
 });

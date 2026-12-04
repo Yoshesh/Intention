@@ -124,6 +124,6 @@ const s = StyleSheet.create({
   emoji: { fontSize: 56, marginBottom: space.md },
   busy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.lg },
   tick: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
-  tickText: { color: '#fff', fontSize: 28, fontFamily: fonts.sansBold },
+  tickText: { color: colors.primaryText, fontSize: 28, fontFamily: fonts.sansBold },
   note: { textAlign: 'center', marginTop: space.md },
 });

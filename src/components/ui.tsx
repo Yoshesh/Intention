@@ -256,7 +256,7 @@ export const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10 },
   box: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.sage, borderColor: colors.sage },
-  tick: { color: '#fff', fontSize: 14, fontFamily: fonts.sansBold },
+  tick: { color: colors.primaryText, fontSize: 14, fontFamily: fonts.sansBold },
   dots: { flexDirection: 'row', gap: 6, marginBottom: space.xl },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
   dotDone: { backgroundColor: colors.primarySoft },

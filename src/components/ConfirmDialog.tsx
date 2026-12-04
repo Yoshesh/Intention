@@ -38,6 +38,6 @@ export function ConfirmDialog({
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(46,42,43,0.35)', justifyContent: 'center', padding: space.xl },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: space.xl },
   sheet: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, maxWidth: 420, width: '100%', alignSelf: 'center' },
 });

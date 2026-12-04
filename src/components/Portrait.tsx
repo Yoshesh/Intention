@@ -10,8 +10,8 @@ import { radius } from '../theme';
 
 const SKIN = ['#F6D7C3', '#EFC6A8', '#DFAA85', '#C08A62', '#94623F', '#6A432C'];
 const HAIR = ['#2B211E', '#3D2A20', '#5C3A26', '#8A5733', '#C08B52', '#DDBB86', '#9A9390'];
-const SHIRT = ['#C4654F', '#6F8E75', '#5D7A99', '#D6A24E', '#8E6C8A', '#46505F', '#C98C7A'];
-const BACKDROP = ['#F6E3D8', '#E3ECE1', '#E1E8F0', '#F4EBD6', '#EDE3EC', '#F2E1E1'];
+const SHIRT = ['#D4AF6A', '#F2EBDD', '#7A2E2E', '#3F5A45', '#A9863F', '#1E2430', '#8C6A55'];
+const BACKDROP = ['#3B3020', '#2C3327', '#2A2F38', '#40351F', '#352A33', '#3A2826'];
 
 type HairStyle = 'short' | 'side' | 'long' | 'bun' | 'curly' | 'buzz';
 
