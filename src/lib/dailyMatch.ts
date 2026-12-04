@@ -11,7 +11,7 @@ export function dayKey(date: Date = new Date()): string {
 }
 
 export function emptyMatchState(): DailyMatchState {
-  return { day: '', matchId: null, unmatchedToday: false, history: [], conversations: {} };
+  return { day: '', matchId: null, unmatchedToday: false, history: [], passed: [], conversations: {} };
 }
 
 /**
@@ -20,7 +20,7 @@ export function emptyMatchState(): DailyMatchState {
  *    preference, the closest compatible person is matched instead of nobody.
  *  - The match stays until you unmatch — a conversation can continue across days.
  *  - Unmatch works immediately, and then there are no more matches until tomorrow.
- *  - Nobody is ever shown to you twice.
+ *  - Nobody is ever shown to you twice, and people you turned down are hidden from your matches.
  */
 export function resolveDailyMatch(
   state: DailyMatchState,
@@ -53,7 +53,8 @@ export function resolveDailyMatch(
 export function unmatch(state: DailyMatchState, now: Date = new Date()): DailyMatchState {
   if (!state.matchId) return state;
   const { [state.matchId]: _closed, ...conversations } = state.conversations;
-  return { ...state, day: dayKey(now), matchId: null, unmatchedToday: true, conversations };
+  const passed = [...(state.passed ?? []), state.matchId];
+  return { ...state, day: dayKey(now), matchId: null, unmatchedToday: true, passed, conversations };
 }
 
 /** Milliseconds until the next local midnight, when a new match can arrive. */

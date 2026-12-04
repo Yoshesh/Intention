@@ -31,9 +31,11 @@ export default function MatchScreen() {
 
   if (!profile) return null;
 
-  // Everyone you've been matched with before, newest first. They won't be shown to you again.
+  // Earlier matches, newest first, leaving out anyone you turned down. Nobody is shown twice.
+  // (Saves from before `passed` existed: every earlier match was one you ended.)
+  const passed = new Set(match.passed ?? match.history);
   const past = match.history
-    .filter((id) => id !== match.matchId)
+    .filter((id) => id !== match.matchId && !passed.has(id))
     .reverse()
     .map((id) => pool.find((p) => p.id === id))
     .filter((p): p is Profile => !!p);

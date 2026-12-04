@@ -13,6 +13,8 @@ export interface Location {
   city: string;
   latitude: number;
   longitude: number;
+  /** ISO country code when the phone reported one (e.g. "CA"). */
+  country?: string;
 }
 
 export interface Lifestyle {
@@ -90,5 +92,7 @@ export interface DailyMatchState {
   unmatchedToday: boolean;
   /** Everyone the member has ever been shown; never shown again. */
   history: string[];
+  /** People the member turned down. Hidden from the Matches tab for good. */
+  passed?: string[];
   conversations: Record<string, ChatMessage[]>;
 }

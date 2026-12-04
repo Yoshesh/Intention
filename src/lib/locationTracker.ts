@@ -50,13 +50,15 @@ export async function readCurrentLocation({ ask }: { ask: boolean }): Promise<Lo
   const latitude = coarse(pos.coords.latitude);
   const longitude = coarse(pos.coords.longitude);
   let city = nearestCityName(latitude, longitude);
+  let country: string | undefined;
   if (Platform.OS !== 'web') {
     try {
       const [place] = await ExpoLocation.reverseGeocodeAsync({ latitude, longitude });
       city = place?.city ?? place?.subregion ?? place?.region ?? city;
+      country = place?.isoCountryCode ?? undefined;
     } catch {
       // Best-effort: keep the nearest-city name.
     }
   }
-  return { city, latitude, longitude };
+  return country ? { city, latitude, longitude, country } : { city, latitude, longitude };
 }

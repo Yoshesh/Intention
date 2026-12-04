@@ -117,6 +117,18 @@ describe('one match a day', () => {
     expect(tomorrow.history).toEqual(['a', 'b']);
   });
 
+  it('remembers who was turned down so they stay hidden and never come back', () => {
+    const s2 = unmatch(resolveDailyMatch(emptyMatchState(), me, pool, TODAY), TODAY);
+    expect(s2.passed).toEqual(['a']);
+    let s = s2;
+    for (let day = 5; day < 12; day++) {
+      s = resolveDailyMatch(s, me, pool, new Date(2026, 11, day, 9, 0));
+      expect(s.matchId).not.toBe('a');
+      if (s.matchId) s = unmatch(s, new Date(2026, 11, day, 10, 0));
+    }
+    expect(s.passed).toEqual(['a', 'b', 'c']);
+  });
+
   it('keeps an ongoing match across days', () => {
     const s1 = resolveDailyMatch(emptyMatchState(), me, pool, TODAY);
     const next = resolveDailyMatch(s1, me, pool, new Date(2026, 11, 6, 9, 0));

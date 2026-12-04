@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
+import { suggestedHeightRange } from '../lib/heights';
 import { ageOn } from '../lib/matching';
 import { MAX_INTERESTS, MIN_AGE, MIN_INTERESTS } from '../lib/options';
 import type { BodyType, Gender, Lifestyle, Location, Preferences, Profile } from '../lib/types';
@@ -23,6 +24,8 @@ export interface Draft {
   lifestyle: Partial<Lifestyle>;
   looks: { heightCm: number; bodyType: BodyType | null };
   preferences: Omit<Preferences, 'seeking'> & { seeking: Gender | null };
+  /** The member has set the "their height" range themselves, so we stop suggesting one. */
+  heightRangeChosen: boolean;
 }
 
 export const MIN_PHOTOS = 1;
@@ -71,7 +74,22 @@ export function blankDraft(): Draft {
       bodyTypes: [],
       dealBreakers: { smoking: false, kidsMismatch: true, religionMismatch: false },
     },
+    heightRangeChosen: false,
   };
+}
+
+/** The old one-size-fits-all default, which profiles saved before height suggestions still carry. */
+const OLD_HEIGHT_DEFAULT = { minHeightCm: 150, maxHeightCm: 200 };
+
+/**
+ * Starts "their height" around the average height of the people they're looking for, where they
+ * live, unless the member has already chosen a range.
+ */
+export function withSuggestedHeightRange(d: Draft): Draft {
+  if (d.heightRangeChosen || !d.preferences.seeking) return d;
+  const { minHeightCm, maxHeightCm } = suggestedHeightRange(d.preferences.seeking, d.location);
+  if (d.preferences.minHeightCm === minHeightCm && d.preferences.maxHeightCm === maxHeightCm) return d;
+  return { ...d, preferences: { ...d.preferences, minHeightCm, maxHeightCm } };
 }
 
 export function draftFromProfile(p: Profile): Draft {
@@ -85,6 +103,8 @@ export function draftFromProfile(p: Profile): Draft {
     lifestyle: { ...p.lifestyle },
     looks: { ...p.looks },
     preferences: { ...p.preferences },
+    heightRangeChosen:
+      p.preferences.minHeightCm !== OLD_HEIGHT_DEFAULT.minHeightCm || p.preferences.maxHeightCm !== OLD_HEIGHT_DEFAULT.maxHeightCm,
   };
 }
 
