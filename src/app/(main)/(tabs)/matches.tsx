@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Portrait } from '../../../components/Portrait';
 import { Button, Screen } from '../../../components/ui';
 import { VerifiedBadge } from '../../../components/VerifiedBadge';
+import { UNKNOWN_PLACE } from '../../../lib/locationTracker';
 import { ageOn, distanceKm, isMutualFit } from '../../../lib/matching';
 import { cmToFeetInches, KIDS_ON_PROFILE } from '../../../lib/options';
 import { useCountdownToNextMatch } from '../../../lib/useCountdown';
@@ -99,7 +100,8 @@ export default function MatchScreen() {
           </Text>
           {currentMatch.verified ? <VerifiedBadge /> : null}
           <Text style={[type.small, { marginTop: space.sm }]}>
-            {currentMatch.location.city} · {km < 2 ? 'just around the corner' : `${km} km away`}
+            {currentMatch.location.city === UNKNOWN_PLACE ? '' : `${currentMatch.location.city} · `}
+            {km < 2 ? 'Just around the corner' : `${km} km away`}
           </Text>
           {currentMatch.bio ? <Text style={[type.quote, { marginTop: space.lg }]}>“{currentMatch.bio}”</Text> : null}
         </View>

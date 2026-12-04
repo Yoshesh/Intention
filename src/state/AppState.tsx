@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { demoRating, getMemberPool, sampleMember } from '../data/demoPool';
+import { demoMembersNear, demoRating, getMemberPool, sampleMember } from '../data/demoPool';
 import { emptyMatchState, rateMatchEnding, resolveDailyMatch, unmatch as unmatchRule } from '../lib/dailyMatch';
 import { seedRating, type Rating } from '../lib/rating';
 import type { Account, ChatMessage, DailyMatchState, Profile } from '../lib/types';
@@ -30,6 +30,8 @@ interface AppState extends Omit<Persisted, 'ratings'> {
   /** Saves the profile. `photoScore` (hidden, 1–10) seeds the match rating while it's still provisional. */
   saveProfile(profile: Profile, photoScore?: number | null): Promise<void>;
   refreshMatch(): void;
+  /** Moves the member's own location (from the location tracker). Today's match stays. */
+  updateLocation(location: Profile['location']): void;
   unmatch(): void;
   sendMessage(text: string): void;
 }
@@ -40,7 +42,7 @@ const initial: Persisted = { account: null, profile: null, match: emptyMatchStat
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(initial);
-  const [pool, setPool] = useState<Profile[]>([]);
+  const [basePool, setPool] = useState<Profile[]>([]);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -65,6 +67,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       // Best-effort persistence.
     }
   }, [state, ready]);
+
+  const lat = state.profile?.location.latitude;
+  const lon = state.profile?.location.longitude;
+  const city = state.profile?.location.city ?? '';
+  const pool = useMemo(
+    () => (lat == null || lon == null ? basePool : [...basePool, ...demoMembersNear({ city, latitude: lat, longitude: lon })]),
+    [basePool, lat, lon, city],
+  );
 
   const refreshMatch = useCallback(() => {
     setState((s) => {
@@ -103,6 +113,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         });
       },
       refreshMatch,
+      updateLocation(location) {
+        setState((s) => (s.profile ? { ...s, profile: { ...s.profile, location } } : s));
+      },
       unmatch() {
         setState((s) => {
           const them = s.match.matchId;

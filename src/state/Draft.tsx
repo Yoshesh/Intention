@@ -110,7 +110,7 @@ export function validateStep(step: Step, d: Draft, today: Date = new Date()): st
     case 'verify':
       return d.verified || d.verifyLater ? null : 'Take a quick selfie so we know your photos are really you.';
     case 'location':
-      return d.location ? null : 'Please set your location.';
+      return d.location ? null : 'Share your location so we can find people near you.';
     case 'age':
       return d.preferences.minAge <= d.preferences.maxAge ? null : 'Minimum age must be below maximum age.';
     case 'interests':

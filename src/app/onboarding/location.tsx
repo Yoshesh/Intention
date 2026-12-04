@@ -1,66 +1,86 @@
-import * as ExpoLocation from 'expo-location';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import { StepScaffold } from '../../components/StepScaffold';
 import { Button, ChipGroup, Section } from '../../components/ui';
+import { DEMO_MODE } from '../../data/demoPool';
+import { readCurrentLocation, UNKNOWN_PLACE } from '../../lib/locationTracker';
 import { CITIES, DISTANCES_KM } from '../../lib/options';
 import { useDraft } from '../../state/Draft';
-import { colors, space, type } from '../../theme';
+import { colors, fonts, radius, space, type } from '../../theme';
 
+/**
+ * Location always comes from the phone's GPS: members can't type or pick a place, so everyone
+ * is really where they say they are. It is rounded to about 1 km and refreshed each time the
+ * app opens; matches only ever see the city and a rough distance.
+ */
 export default function LocationStep() {
   const { draft, update } = useDraft();
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  const [problem, setProblem] = useState<'denied' | 'failed' | null>(null);
 
-  const useGps = async () => {
+  const locate = async () => {
     setBusy(true);
-    setNote(null);
+    setProblem(null);
     try {
-      const { status } = await ExpoLocation.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setNote("No problem, just pick your city below.");
-        return;
-      }
-      const pos = await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.Low });
-      // Round to ~1 km so we never store a precise home address.
-      const latitude = Math.round(pos.coords.latitude * 100) / 100;
-      const longitude = Math.round(pos.coords.longitude * 100) / 100;
-      let city = 'Current location';
-      try {
-        const [place] = await ExpoLocation.reverseGeocodeAsync({ latitude, longitude });
-        city = place?.city ?? place?.subregion ?? place?.region ?? city;
-      } catch {
-        // Reverse geocoding is best-effort.
-      }
-      update({ location: { city, latitude, longitude } });
+      const location = await readCurrentLocation({ ask: true });
+      if (location) update({ location });
+      else setProblem('denied');
     } catch {
-      setNote("We couldn't find you just now, so pick your city below.");
+      setProblem('failed');
     } finally {
       setBusy(false);
     }
   };
 
-  const cityOptions = CITIES.map((c) => ({ value: c.city, label: c.city }));
-  const selectedCity = draft.location?.city ?? null;
+  // The web preview may not be allowed to read location at all. Demo only: never in the phone app.
+  const previewFallback = DEMO_MODE && Platform.OS === 'web' && problem;
 
   return (
-    <StepScaffold step="location" title="Where's home?" subtitle="We'll look for someone close enough to meet for coffee.">
+    <StepScaffold step="location" title="Where are you?" subtitle="We use your phone's real location to find someone close enough to meet for coffee.">
       <View style={{ marginBottom: space.xl }}>
-      <Button title={busy ? 'Finding you…' : '📍  Use where I am now'} variant="soft" onPress={useGps} disabled={busy} />
-      {draft.location ? (
-        <Text style={[type.body, { marginTop: space.md, color: colors.sage, textAlign: 'center' }]}>Got it, you're in {draft.location.city}</Text>
-      ) : null}
-      {note ? <Text style={[type.small, { marginTop: space.md }]}>{note}</Text> : null}
-      </View>
-
-      <Section label="Or pick your city">
-        <ChipGroup
-          options={cityOptions}
-          value={cityOptions.some((c) => c.value === selectedCity) ? selectedCity : null}
-          onChange={(name) => update({ location: CITIES.find((c) => c.city === name)! })}
+        {draft.location ? (
+          <View style={{ backgroundColor: colors.sageSoft, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md }}>
+            <Text style={[type.heading, { color: colors.sage, textAlign: 'center' }]}>📍 {draft.location.city === UNKNOWN_PLACE ? 'Got your location' : `You're in ${draft.location.city}`}</Text>
+            <Text style={[type.small, { textAlign: 'center', marginTop: 2 }]}>We'll keep this up to date each time you open Intention.</Text>
+          </View>
+        ) : null}
+        <Button
+          title={busy ? 'Finding you…' : draft.location ? 'Check again' : '📍  Share my location'}
+          variant={draft.location ? 'ghost' : 'soft'}
+          onPress={locate}
+          disabled={busy}
         />
-      </Section>
+
+        {problem ? (
+          <Text style={[type.body, { marginTop: space.md, color: colors.danger, textAlign: 'center' }]} accessibilityRole="alert">
+            {problem === 'denied'
+              ? Platform.OS === 'web'
+                ? 'Intention needs your real location. Allow location for this site in your browser, then try again.'
+                : 'Intention needs your real location to find people near you. Allow location for Intention in Settings, then try again.'
+              : "We couldn't find you just now. Check that location is on, then try again."}
+          </Text>
+        ) : null}
+        {problem === 'denied' && Platform.OS !== 'web' ? (
+          <Button title="Open Settings" variant="soft" onPress={() => Linking.openSettings()} style={{ marginTop: space.md }} />
+        ) : null}
+
+        {previewFallback ? (
+          <Pressable
+            onPress={() => update({ location: CITIES[0] })}
+            style={{ alignSelf: 'center', padding: space.md, marginTop: space.sm }}
+            accessibilityRole="button"
+          >
+            <Text style={{ color: colors.muted, fontFamily: fonts.sansMedium, textAlign: 'center' }}>
+              Preview only: use a sample location ({CITIES[0].city})
+            </Text>
+          </Pressable>
+        ) : null}
+
+        <Text style={[type.small, { marginTop: space.md, textAlign: 'center' }]}>
+          Only while the app is open, rounded to about 1 km. Matches only see your city and how far away you are.
+        </Text>
+      </View>
 
       <Section label="How far would you travel for a first date?">
         <ChipGroup

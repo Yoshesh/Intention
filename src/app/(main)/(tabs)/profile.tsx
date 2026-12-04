@@ -25,7 +25,7 @@ export default function ProfileScreen() {
     { step: 'about', title: 'About you', summary: `${profile.firstName}, ${ageOn(profile.birthdate)} · seeking ${p.seeking === 'man' ? 'men' : 'women'}` },
     { step: 'photos', title: 'Photos', summary: profile.photos?.length ? `${profile.photos.length} photo${profile.photos.length > 1 ? 's' : ''}` : 'No photos yet' },
     { step: 'verify', title: 'Selfie check', summary: profile.verified ? 'Verified ✓' : 'Not verified yet: takes a few seconds' },
-    { step: 'location', title: 'Where you are', summary: `${profile.location.city} · within ${p.maxDistanceKm} km` },
+    { step: 'location', title: 'Where you are', summary: `${profile.location.city} · within ${p.maxDistanceKm} km · from your phone's location` },
     { step: 'age', title: 'Ages you like', summary: `${p.minAge} – ${p.maxAge}` },
     { step: 'interests', title: 'What you love', summary: profile.interests.join(', ') },
     {

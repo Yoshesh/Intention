@@ -17,7 +17,7 @@ A dating app for iPhone and Android, built only for serious relationships.
 | `onboarding/about` | Name, birthday (18+), gender, who you want to meet, and the serious-relationship pledge |
 | `onboarding/photos` | 1–4 photos; each is checked to be a real photo (not a drawing, AI image or someone else) of one adult, face visible, appropriate |
 | `onboarding/verify` | Live selfie with the front camera while doing a random gesture; checked against the photos. Changing photos clears it |
-| `onboarding/location` | Your current location (GPS) or a city, plus maximum distance |
+| `onboarding/location` | Your real location from the phone's GPS (no picking a city), plus maximum distance. Refreshed each time the app opens, rounded to ~1 km |
 | `onboarding/age` | The age range you want |
 | `onboarding/interests` | 3–10 interests in 7 groups |
 | `onboarding/lifestyle` | Kids, faith, drinking, smoking, exercise, diet, daily rhythm, and deal-breakers |
@@ -26,6 +26,15 @@ A dating app for iPhone and Android, built only for serious relationships.
 | **Tips** tab | Coaching to make your profile more authentic: what's working, and specific fixes that open the right edit screen |
 | **Profile** tab | Edit any of the above, verify, or start over; changes apply from your next match |
 | `chat` | The conversation, with starter questions based on your shared interests |
+
+## Location
+
+Location only ever comes from the phone's GPS, so members are really where they say they are (`src/lib/locationTracker.ts`):
+
+- Sign-up asks for location permission; there is no city list to pick from. If permission is off, the app explains how to turn it on.
+- Every time the app comes to the foreground (at most every 30 minutes) it quietly re-reads the position without prompting, and moves the profile if the member has moved 5 km or more. Today's match stays; the new place applies from the next match.
+- Foreground only: nothing tracks the member in the background. Positions are rounded to about 1 km, and other members only ever see the city and a rough distance.
+- Demo only: sample members are placed around the member's real location if it's far from the 12 demo cities. The web preview can't read location inside the Claude viewer, so it offers a sample location there; the phone app never does.
 
 ## How matching works
 

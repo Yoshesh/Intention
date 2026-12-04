@@ -6,7 +6,8 @@
  */
 import { BODY_TYPES, CITIES, DIETS, EXERCISE, FREQUENCIES, INTEREST_GROUPS, KIDS, RELIGIONS, SCHEDULES } from '../lib/options';
 import { seedRating, type Rating } from '../lib/rating';
-import type { Gender, Profile } from '../lib/types';
+import { distanceKm } from '../lib/matching';
+import type { Gender, Location, Profile } from '../lib/types';
 
 const WOMEN = ['Maya', 'Noa', 'Claire', 'Sofia', 'Leah', 'Hannah', 'Amira', 'Julia', 'Grace', 'Elena', 'Priya', 'Talia', 'Nora', 'Isabel', 'Rachel'];
 const MEN = ['Daniel', 'Ethan', 'Omar', 'Lucas', 'Noah', 'Adam', 'Marco', 'Ben', 'Samuel', 'Arjun', 'Jonah', 'Theo', 'David', 'Liam', 'Eli'];
@@ -32,14 +33,14 @@ function mulberry32(seed: number) {
 
 const ALL_INTERESTS = INTEREST_GROUPS.flatMap((g) => g.items);
 
-function build(): Profile[] {
-  const rand = mulberry32(20261204);
+function build(places: readonly Location[], seed: number, idPrefix: string): Profile[] {
+  const rand = mulberry32(seed);
   const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
   const between = (lo: number, hi: number) => lo + Math.floor(rand() * (hi - lo + 1));
   const out: Profile[] = [];
   const thisYear = new Date().getFullYear();
 
-  CITIES.forEach((city, ci) => {
+  places.forEach((city, ci) => {
     for (let i = 0; i < 64; i++) {
       const gender: Gender = i % 2 === 0 ? 'woman' : 'man';
       // Every fourth pair seeks the same gender, so every combination has people to meet.
@@ -48,7 +49,7 @@ function build(): Profile[] {
       const interests = Array.from(new Set(Array.from({ length: between(4, 8) }, () => pick(ALL_INTERESTS))));
       const heightCm = gender === 'woman' ? between(152, 180) : between(165, 195);
       out.push({
-        id: `demo-${ci}-${i}`,
+        id: `${idPrefix}${ci}-${i}`,
         firstName: pick(gender === 'woman' ? WOMEN : MEN),
         birthdate: `${thisYear - age}-0${between(1, 9)}-1${between(0, 9)}`,
         gender,
@@ -88,7 +89,20 @@ function build(): Profile[] {
 }
 
 /** Most sample members have passed the selfie check; a few haven't yet. */
-const POOL = build().map((p, i) => ({ ...p, verified: (i * 7) % 10 < 7 }));
+const withBadges = (ps: Profile[]) => ps.map((p, i) => ({ ...p, verified: (i * 7) % 10 < 7 }));
+const POOL = withBadges(build(CITIES, 20261204, 'demo-'));
+
+/**
+ * Location comes from the member's real GPS, which may be far from every demo city. Then we
+ * place a set of sample members around them, so the demo still has people to meet.
+ */
+export function demoMembersNear(here: Location | null | undefined): Profile[] {
+  if (!here || CITIES.some((c) => distanceKm(c, here) <= 100)) return [];
+  const lat = Math.round(here.latitude * 10) / 10;
+  const lon = Math.round(here.longitude * 10) / 10;
+  const seed = Math.round((lat + 90) * 1000) * 4000 + Math.round((lon + 180) * 10);
+  return withBadges(build([{ city: here.city, latitude: lat, longitude: lon }], seed, `demo-near-${lat}_${lon}-`));
+}
 
 /**
  * Sample members have no photos, so each gets a stand-in hidden rating as if
@@ -102,7 +116,13 @@ const DEMO_RATINGS: Record<string, Rating> = (() => {
 })();
 
 export function demoRating(id: string): Rating | undefined {
-  return DEMO_RATINGS[id];
+  if (DEMO_RATINGS[id]) return DEMO_RATINGS[id];
+  if (!id.startsWith('demo-near-')) return undefined;
+  // Members placed near the user get a stable stand-in rating from their id.
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  const r = mulberry32(h >>> 0);
+  return { ...seedRating(3 + r() * 5), games: Math.floor(r() * 15) };
 }
 
 export async function getMemberPool(): Promise<Profile[]> {
