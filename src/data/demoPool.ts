@@ -89,3 +89,43 @@ const POOL = build();
 export async function getMemberPool(): Promise<Profile[]> {
   return POOL;
 }
+
+/** While the app runs on the demo pool, offer a ready-made sample member so people can try it without entering real details. */
+export const DEMO_MODE = true;
+
+export function sampleMember(): { email: string; profile: Profile } {
+  return {
+    email: 'sample@intention.demo',
+    profile: {
+      id: 'sample-member',
+      firstName: 'Alex',
+      birthdate: '1994-05-20',
+      gender: 'woman',
+      bio: 'Sample profile — explore the app without entering your own details.',
+      location: { city: 'Toronto', latitude: 43.6532, longitude: -79.3832 },
+      interests: ['Hiking', 'Cooking', 'Reading', 'Travel', 'Coffee', 'Live music'],
+      lifestyle: {
+        drinking: 'socially',
+        smoking: 'never',
+        exercise: 'regularly',
+        kids: 'open',
+        religion: 'Spiritual',
+        religionImportance: 'somewhat',
+        diet: 'anything',
+        schedule: 'flexible',
+      },
+      looks: { heightCm: 168, bodyType: 'athletic' },
+      preferences: {
+        seeking: 'man',
+        minAge: 27,
+        maxAge: 40,
+        maxDistanceKm: 50,
+        minHeightCm: 165,
+        maxHeightCm: 205,
+        bodyTypes: [],
+        dealBreakers: { smoking: true, kidsMismatch: true, religionMismatch: false },
+      },
+      seriousCommitment: true,
+    },
+  };
+}

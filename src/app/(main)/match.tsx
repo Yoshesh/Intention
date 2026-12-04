@@ -1,8 +1,9 @@
 import { Link, router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect } from 'react';
-import { Alert, AppState as RNAppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState as RNAppState, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '../../components/Avatar';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Button, Card, Screen } from '../../components/ui';
 import { ageOn, compatibility, distanceKm, sharedInterests } from '../../lib/matching';
 import { cmToFeetInches, KIDS } from '../../lib/options';
@@ -21,18 +22,8 @@ export default function MatchScreen() {
     return () => sub.remove();
   }, [refreshMatch]);
 
-  const confirmUnmatch = () => {
-    const message = "You won't see each other again, and you won't get another match until tomorrow.";
-    if (Platform.OS === 'web') {
-      // eslint-disable-next-line no-alert
-      if (globalThis.confirm?.(`Unmatch?\n\n${message}`)) unmatch();
-      return;
-    }
-    Alert.alert('Unmatch?', message, [
-      { text: 'Keep talking', style: 'cancel' },
-      { text: 'Unmatch', style: 'destructive', onPress: unmatch },
-    ]);
-  };
+  const [confirming, setConfirming] = useState(false);
+  const confirmUnmatch = () => setConfirming(true);
 
   const header = (
     <Stack.Screen
@@ -87,6 +78,18 @@ export default function MatchScreen() {
       }
     >
       {header}
+      <ConfirmDialog
+        visible={confirming}
+        title={`Unmatch ${currentMatch.firstName}?`}
+        message="You won't see each other again, and you won't get another match until tomorrow."
+        confirmLabel="Unmatch"
+        cancelLabel="Keep talking"
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          unmatch();
+        }}
+      />
       <Text style={[type.label, { marginBottom: space.md }]}>Your match for today</Text>
       <Card style={{ alignItems: 'center' }}>
         <Avatar name={currentMatch.firstName} photoUrl={currentMatch.photoUrl} size={112} />

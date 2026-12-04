@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Field, Screen } from '../components/ui';
+import { DEMO_MODE } from '../data/demoPool';
 import { useAppState } from '../state/AppState';
 import { useDraft, blankDraft } from '../state/Draft';
 import { colors, space, type } from '../theme';
@@ -10,7 +11,7 @@ import { colors, space, type } from '../theme';
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function SignIn() {
-  const { signIn, profile } = useAppState();
+  const { signIn, profile, signInAsSample } = useAppState();
   const { reset } = useDraft();
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-up');
   const [email, setEmail] = useState('');
@@ -66,6 +67,17 @@ export default function SignIn() {
       {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
 
       <Button title={mode === 'sign-up' ? 'Create account' : 'Sign in'} onPress={submit} />
+      {DEMO_MODE ? (
+        <Button
+          title="Try with a sample profile"
+          variant="secondary"
+          style={{ marginTop: space.sm }}
+          onPress={() => {
+            signInAsSample();
+            router.replace('/match');
+          }}
+        />
+      ) : null}
 
       <Pressable
         onPress={() => {

@@ -16,7 +16,9 @@
     },
     "android": {
       "package": "app.intention.dating",
-      "permissions": ["ACCESS_COARSE_LOCATION"],
+      "permissions": [
+        "ACCESS_COARSE_LOCATION"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#F6F1EA",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -26,10 +28,16 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
       [
         "expo-location",
         {

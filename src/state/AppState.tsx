@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { getMemberPool } from '../data/demoPool';
+import { getMemberPool, sampleMember } from '../data/demoPool';
 import { emptyMatchState, resolveDailyMatch, unmatch as unmatchRule } from '../lib/dailyMatch';
 import type { Account, ChatMessage, DailyMatchState, Profile } from '../lib/types';
 
@@ -18,6 +18,8 @@ interface AppState extends Persisted {
   pool: Profile[];
   currentMatch: Profile | null;
   signIn(email: string): Promise<void>;
+  /** Demo only: sign in as the built-in sample member. */
+  signInAsSample(): void;
   signOut(): Promise<void>;
   saveProfile(profile: Profile): Promise<void>;
   refreshMatch(): void;
@@ -36,16 +38,25 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const [raw, members] = await Promise.all([AsyncStorage.getItem(KEY), getMemberPool()]);
-      setPool(members);
-      if (raw) setState({ ...initial, ...(JSON.parse(raw) as Persisted) });
+      setPool(await getMemberPool());
+      try {
+        const raw = await AsyncStorage.getItem(KEY);
+        if (raw) setState({ ...initial, ...(JSON.parse(raw) as Persisted) });
+      } catch {
+        // Storage can be unavailable (e.g. a locked-down web view): start fresh instead of hanging.
+      }
       setReady(true);
     })();
   }, []);
 
   // Persist every change after the first load.
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
+    if (!ready) return;
+    try {
+      AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
+    } catch {
+      // Best-effort persistence.
+    }
   }, [state, ready]);
 
   const refreshMatch = useCallback(() => {
@@ -62,6 +73,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       // TODO(backend): replace with real authentication (e.g. Sign in with Apple / Google / email OTP).
       async signIn(email) {
         setState((s) => ({ ...s, account: { email: email.trim().toLowerCase(), createdAt: new Date().toISOString() } }));
+      },
+      signInAsSample() {
+        const { email, profile } = sampleMember();
+        setState({ account: { email, createdAt: new Date().toISOString() }, profile, match: emptyMatchState() });
       },
       async signOut() {
         setState(initial);
