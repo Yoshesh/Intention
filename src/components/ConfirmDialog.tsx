@@ -25,11 +25,11 @@ export function ConfirmDialog({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={s.backdrop} onPress={onCancel} accessibilityLabel={cancelLabel}>
         <Pressable style={s.sheet} onPress={() => {}} accessibilityRole="alert">
-          <Text style={[type.title, { fontSize: 22 }]}>{title}</Text>
+          <Text style={[type.title, { fontSize: 24 }]}>{title}</Text>
           <Text style={[type.body, { color: colors.muted, marginVertical: space.lg }]}>{message}</Text>
           <View style={{ gap: space.sm }}>
-            <Button title={confirmLabel} variant="danger" onPress={onConfirm} />
-            <Button title={cancelLabel} variant="secondary" onPress={onCancel} />
+            <Button title={cancelLabel} onPress={onCancel} />
+            <Button title={confirmLabel} variant="ghost" onPress={onConfirm} />
           </View>
         </Pressable>
       </Pressable>
@@ -38,6 +38,6 @@ export function ConfirmDialog({
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(31,26,36,0.45)', justifyContent: 'center', padding: space.xl },
+  backdrop: { flex: 1, backgroundColor: 'rgba(46,42,43,0.35)', justifyContent: 'center', padding: space.xl },
   sheet: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, maxWidth: 420, width: '100%', alignSelf: 'center' },
 });

@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Portrait } from '../components/Portrait';
 import { Button, Field, Screen } from '../components/ui';
 import { DEMO_MODE } from '../data/demoPool';
 import { useAppState } from '../state/AppState';
-import { useDraft, blankDraft } from '../state/Draft';
-import { colors, space, type } from '../theme';
+import { blankDraft, useDraft } from '../state/Draft';
+import { colors, fonts, space, type } from '../theme';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -19,8 +20,8 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
-    if (!EMAIL.test(email.trim())) return setError('Please enter a valid email address.');
-    if (password.length < 8) return setError('Your password must be at least 8 characters.');
+    if (!EMAIL.test(email.trim())) return setError("That email doesn't look quite right.");
+    if (password.length < 8) return setError('Your password needs at least 8 characters.');
     setError(null);
     await signIn(email);
     if (profile) {
@@ -34,14 +35,16 @@ export default function SignIn() {
   return (
     <Screen>
       <View style={s.hero}>
-        <Text style={s.wordmark}>Intention</Text>
-        <Text style={s.tagline}>One match a day.{'\n'}One real conversation.</Text>
-      </View>
-
-      <View style={s.promises}>
-        <Promise text="Matched for you on interests, lifestyle and what you're looking for" />
-        <Promise text="No swiping. No endless feed. Just one person at a time" />
-        <Promise text="Only for people ready for a serious relationship" />
+        <View style={s.portraits}>
+          <Portrait id="hero-a" gender="woman" size={92} shape="circle" style={s.p1} />
+          <Portrait id="hero-c" gender="man" size={118} shape="circle" style={s.p2} />
+          <Portrait id="hero-e" gender="woman" size={84} shape="circle" style={s.p3} />
+        </View>
+        <Text style={s.wordmark}>intention</Text>
+        <Text style={s.tagline}>One person a day.{'\n'}Time to actually get to know them.</Text>
+        <Text style={[type.body, { color: colors.muted, marginTop: space.md }]}>
+          No swiping, no endless feed. Just someone who wants the same things you do.
+        </Text>
       </View>
 
       <Field
@@ -64,13 +67,17 @@ export default function SignIn() {
         placeholder="At least 8 characters"
         onSubmitEditing={submit}
       />
-      {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
+      {error ? (
+        <Text style={s.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
 
-      <Button title={mode === 'sign-up' ? 'Create account' : 'Sign in'} onPress={submit} />
+      <Button title={mode === 'sign-up' ? 'Create my account' : 'Welcome back'} onPress={submit} />
       {DEMO_MODE ? (
         <Button
-          title="Try with a sample profile"
-          variant="secondary"
+          title="Just looking? Try a sample profile"
+          variant="soft"
           style={{ marginTop: space.sm }}
           onPress={() => {
             signInAsSample();
@@ -88,33 +95,25 @@ export default function SignIn() {
         accessibilityRole="button"
       >
         <Text style={type.small}>
-          {mode === 'sign-up' ? 'Already a member? ' : 'New to Intention? '}
-          <Text style={{ color: colors.primary, fontWeight: '600' }}>{mode === 'sign-up' ? 'Sign in' : 'Create an account'}</Text>
+          {mode === 'sign-up' ? 'Already have an account? ' : 'New here? '}
+          <Text style={{ color: colors.primary, fontFamily: fonts.sansMedium }}>{mode === 'sign-up' ? 'Sign in' : 'Create one'}</Text>
         </Text>
       </Pressable>
 
-      <Text style={[type.small, { textAlign: 'center', fontSize: 12 }]}>
-        By continuing you confirm you are 18 or older and agree to treat every match with honesty and respect.
+      <Text style={[type.small, { textAlign: 'center', fontSize: 12, color: colors.faint }]}>
+        For adults 18+ looking for something lasting. Be kind, be honest.
       </Text>
     </Screen>
   );
 }
 
-function Promise({ text }: { text: string }) {
-  return (
-    <View style={s.promise}>
-      <View style={s.dot} />
-      <Text style={[type.body, { flex: 1 }]}>{text}</Text>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  hero: { marginTop: space.xxl * 1.5, marginBottom: space.xl },
-  wordmark: { fontSize: 44, fontWeight: '700', color: colors.primary, letterSpacing: -1 },
-  tagline: { ...type.title, fontWeight: '500', marginTop: space.sm, lineHeight: 32 },
-  promises: { gap: space.md, marginBottom: space.xxl },
-  promise: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary, marginTop: 7 },
-  error: { color: colors.danger, marginBottom: space.md, fontSize: 14 },
+  hero: { marginTop: space.xl, marginBottom: space.xxl },
+  portraits: { height: 150, marginBottom: space.lg },
+  p1: { position: 'absolute', left: 0, top: 30, borderWidth: 4, borderColor: colors.bg },
+  p2: { position: 'absolute', left: 70, top: 0, borderWidth: 4, borderColor: colors.bg },
+  p3: { position: 'absolute', left: 168, top: 44, borderWidth: 4, borderColor: colors.bg },
+  wordmark: { fontFamily: fonts.serifItalic, fontSize: 52, lineHeight: 58, color: colors.primary, letterSpacing: -1 },
+  tagline: { ...type.title, fontSize: 26, lineHeight: 33, marginTop: space.sm },
+  error: { ...type.small, color: colors.danger, marginTop: -space.sm, marginBottom: space.md },
 });

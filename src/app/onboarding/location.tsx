@@ -19,7 +19,7 @@ export default function LocationStep() {
     try {
       const { status } = await ExpoLocation.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        setNote('Location permission was not granted. Pick your city below instead.');
+        setNote("No problem, just pick your city below.");
         return;
       }
       const pos = await ExpoLocation.getCurrentPositionAsync({ accuracy: ExpoLocation.Accuracy.Low });
@@ -35,7 +35,7 @@ export default function LocationStep() {
       }
       update({ location: { city, latitude, longitude } });
     } catch {
-      setNote("We couldn't get your location. Pick your city below instead.");
+      setNote("We couldn't find you just now, so pick your city below.");
     } finally {
       setBusy(false);
     }
@@ -45,16 +45,16 @@ export default function LocationStep() {
   const selectedCity = draft.location?.city ?? null;
 
   return (
-    <StepScaffold step="location" title="Where are you?" subtitle="We only match you with people close enough to actually meet.">
+    <StepScaffold step="location" title="Where's home?" subtitle="We'll look for someone close enough to meet for coffee.">
       <View style={{ marginBottom: space.xl }}>
-      <Button title={busy ? 'Locating…' : 'Use my current location'} variant="secondary" onPress={useGps} disabled={busy} />
+      <Button title={busy ? 'Finding you…' : '📍  Use where I am now'} variant="soft" onPress={useGps} disabled={busy} />
       {draft.location ? (
-        <Text style={[type.body, { marginTop: space.md, color: colors.success }]}>📍 {draft.location.city}</Text>
+        <Text style={[type.body, { marginTop: space.md, color: colors.sage, textAlign: 'center' }]}>Got it, you're in {draft.location.city}</Text>
       ) : null}
       {note ? <Text style={[type.small, { marginTop: space.md }]}>{note}</Text> : null}
       </View>
 
-      <Section label="Or choose your city">
+      <Section label="Or pick your city">
         <ChipGroup
           options={cityOptions}
           value={cityOptions.some((c) => c.value === selectedCity) ? selectedCity : null}
@@ -62,9 +62,9 @@ export default function LocationStep() {
         />
       </Section>
 
-      <Section label="How far would you go?" hint="Maximum distance to your match.">
+      <Section label="How far would you travel for a first date?">
         <ChipGroup
-          options={DISTANCES_KM.map((km) => ({ value: km, label: `${km} km` }))}
+          options={DISTANCES_KM.map((km) => ({ value: km, label: km <= 10 ? 'Just nearby' : km >= 250 ? 'Anywhere, really' : `Up to ${km} km` }))}
           value={draft.preferences.maxDistanceKm}
           onChange={(maxDistanceKm) => update((d) => ({ preferences: { ...d.preferences, maxDistanceKm } }))}
         />

@@ -1,19 +1,23 @@
 import { Link, router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState as RNAppState, StyleSheet, Text, View } from 'react-native';
+import { AppState as RNAppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Avatar } from '../../components/Avatar';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { Button, Card, Screen } from '../../components/ui';
-import { ageOn, compatibility, distanceKm, isMutualFit, sharedInterests } from '../../lib/matching';
-import { cmToFeetInches, KIDS } from '../../lib/options';
+import { Portrait } from '../../components/Portrait';
+import { Button, Screen } from '../../components/ui';
+import { ageOn, distanceKm, isMutualFit } from '../../lib/matching';
+import { cmToFeetInches, KIDS_ON_PROFILE } from '../../lib/options';
 import { useCountdownToNextMatch } from '../../lib/useCountdown';
+import { whyYouClick } from '../../lib/whyYouClick';
 import { useAppState } from '../../state/AppState';
-import { colors, radius, space, type } from '../../theme';
+import { colors, fonts, radius, shadow, space, type } from '../../theme';
 
 export default function MatchScreen() {
   const { profile, currentMatch, match, refreshMatch, unmatch } = useAppState();
   const countdown = useCountdownToNextMatch();
+  const [letGo, setLetGo] = useState(false);
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.min(width, 430) - space.xl * 2;
 
   // Check for a new day whenever the screen is shown or the app returns to the foreground.
   useFocusEffect(useCallback(() => refreshMatch(), [refreshMatch]));
@@ -22,15 +26,12 @@ export default function MatchScreen() {
     return () => sub.remove();
   }, [refreshMatch]);
 
-  const [confirming, setConfirming] = useState(false);
-  const confirmUnmatch = () => setConfirming(true);
-
   const header = (
     <Stack.Screen
       options={{
         headerRight: () => (
-          <Link href="/preferences" style={{ color: colors.primary, fontSize: 16, fontWeight: '600' }}>
-            Preferences
+          <Link href="/preferences" style={{ color: colors.primary, fontSize: 16, fontFamily: fonts.sansMedium, paddingHorizontal: space.lg }}>
+            Profile
           </Link>
         ),
       }}
@@ -40,129 +41,109 @@ export default function MatchScreen() {
   if (!profile) return null;
 
   if (!currentMatch) {
-    const unmatched = match.unmatchedToday;
+    const resting = match.unmatchedToday;
     return (
       <Screen>
         {header}
         <View style={s.empty}>
-          <Text style={s.emptyIcon}>{unmatched ? '🌙' : '⏳'}</Text>
-          <Text style={[type.title, { textAlign: 'center' }]}>{unmatched ? "That's it for today" : 'No match yet'}</Text>
+          <Text style={s.moon}>{resting ? '🌙' : '🌿'}</Text>
+          <Text style={[type.title, { textAlign: 'center' }]}>{resting ? "That's all for today" : 'Still looking for you'}</Text>
           <Text style={[type.body, s.emptyText]}>
-            {unmatched
-              ? 'Intention gives you one person a day so each one gets your full attention. Your next match arrives at midnight.'
-              : "Nobody fits everything you're looking for right now. We'll look again tomorrow — or you can widen your preferences."}
+            {resting
+              ? 'Take a breath. Someone new arrives at midnight, in about ' + countdown + '.'
+              : "We couldn't find anyone just yet. Widening your preferences can help, or check back tomorrow."}
           </Text>
-          <View style={s.countdown}>
-            <Text style={type.label}>Next match in</Text>
-            <Text style={[type.display, { color: colors.primary }]}>{countdown}</Text>
-          </View>
-          {unmatched ? null : <Button title="Adjust preferences" variant="secondary" onPress={() => router.push('/preferences')} />}
+          {resting ? null : <Button title="Adjust my preferences" variant="soft" onPress={() => router.push('/preferences')} />}
         </View>
       </Screen>
     );
   }
 
-  const score = compatibility(profile, currentMatch);
-  const relaxed = !isMutualFit(profile, currentMatch);
-  const shared = sharedInterests(profile.interests, currentMatch.interests);
+  const first = currentMatch.firstName;
   const km = Math.round(distanceKm(profile.location, currentMatch.location));
-  const kidsLabel = KIDS.find((k) => k.value === currentMatch.lifestyle.kids)?.label;
+  const relaxed = !isMutualFit(profile, currentMatch);
   const messages = match.conversations[currentMatch.id] ?? [];
+  const facts = [
+    KIDS_ON_PROFILE[currentMatch.lifestyle.kids],
+    currentMatch.lifestyle.religion,
+    cmToFeetInches(currentMatch.looks.heightCm),
+    currentMatch.lifestyle.drinking === 'never' ? "Doesn't drink" : `Drinks ${currentMatch.lifestyle.drinking}`,
+  ].filter(Boolean) as string[];
 
   return (
     <Screen
       footer={
         <>
-          <Button title={messages.length ? 'Continue conversation' : `Start talking to ${currentMatch.firstName}`} onPress={() => router.push('/chat')} />
-          <Button title="Unmatch" variant="ghost" onPress={confirmUnmatch} />
+          <Button title={messages.length ? `Back to your chat with ${first}` : `Say hi to ${first}`} onPress={() => router.push('/chat')} />
+          <Button title="Not for me" variant="ghost" onPress={() => setLetGo(true)} />
         </>
       }
     >
       {header}
       <ConfirmDialog
-        visible={confirming}
-        title={`Unmatch ${currentMatch.firstName}?`}
-        message="You won't see each other again, and you won't get another match until tomorrow."
-        confirmLabel="Unmatch"
+        visible={letGo}
+        title={`Let ${first} go?`}
+        message={`You won't see each other again, and your next person arrives tomorrow.`}
+        confirmLabel={`Let ${first} go`}
         cancelLabel="Keep talking"
-        onCancel={() => setConfirming(false)}
+        onCancel={() => setLetGo(false)}
         onConfirm={() => {
-          setConfirming(false);
+          setLetGo(false);
           unmatch();
         }}
       />
-      <Text style={[type.label, { marginBottom: space.md }]}>Your match for today</Text>
-      <Card style={{ alignItems: 'center' }}>
-        <Avatar name={currentMatch.firstName} photoUrl={currentMatch.photos?.[0] ?? currentMatch.photoUrl} size={112} />
-        <Text style={[type.title, { marginTop: space.lg }]}>
-          {currentMatch.firstName}, {ageOn(currentMatch.birthdate)}
-        </Text>
-        <Text style={[type.small, { marginTop: space.xs }]}>
-          {currentMatch.location.city} · {km < 1 ? 'under 1' : km} km away
-        </Text>
-        <View style={s.score}>
-          <Text style={s.scoreText}>{score}% compatible</Text>
+
+      <Text style={[type.small, { marginBottom: space.md }]}>Today we'd like you to meet</Text>
+      <View style={s.card}>
+        <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0] ?? currentMatch.photoUrl} size={cardWidth} aspect={1.05} style={{ borderRadius: 0 }} />
+        <View style={s.cardBody}>
+          <Text style={type.display}>
+            {first}, <Text style={{ fontFamily: fonts.serifRegular }}>{ageOn(currentMatch.birthdate)}</Text>
+          </Text>
+          <Text style={[type.small, { marginTop: 2 }]}>
+            {currentMatch.location.city} · {km < 2 ? 'just around the corner' : `${km} km away`}
+          </Text>
+          {currentMatch.bio ? <Text style={[type.quote, { marginTop: space.lg }]}>“{currentMatch.bio}”</Text> : null}
         </View>
-        {currentMatch.bio ? <Text style={[type.body, { textAlign: 'center', fontStyle: 'italic' }]}>“{currentMatch.bio}”</Text> : null}
+      </View>
+
+      <View style={s.why}>
+        <Text style={[type.label, { color: colors.sage, marginBottom: space.xs }]}>Why we think you'll click</Text>
+        <Text style={type.body}>{whyYouClick(profile, currentMatch)}</Text>
         {relaxed ? (
-          <Text style={[type.small, s.relaxed]}>
-            Nobody fit every one of your preferences today, so this is your closest match. It still respects your deal-breakers.
+          <Text style={[type.small, { marginTop: space.sm }]}>
+            Not a perfect fit on paper, but the closest person to you today. Your must-haves still apply.
           </Text>
         ) : null}
-      </Card>
+      </View>
 
-      <Card style={{ marginTop: space.lg }}>
-        <Text style={[type.heading, { marginBottom: space.md }]}>
-          {shared.length ? `You both love` : 'Their interests'}
-        </Text>
-        <View style={s.tags}>
-          {(shared.length ? shared : currentMatch.interests).map((i) => (
-            <View key={i} style={[s.tag, shared.length > 0 && s.tagShared]}>
-              <Text style={[s.tagText, shared.length > 0 && { color: colors.primary }]}>{i}</Text>
-            </View>
-          ))}
-        </View>
+      <View style={s.facts}>
+        {facts.map((f) => (
+          <View key={f} style={s.fact}>
+            <Text style={s.factText}>{f}</Text>
+          </View>
+        ))}
+        {currentMatch.interests.map((i) => (
+          <View key={i} style={[s.fact, profile.interests.includes(i) && s.factShared]}>
+            <Text style={[s.factText, profile.interests.includes(i) && { color: colors.primary }]}>{i}</Text>
+          </View>
+        ))}
+      </View>
 
-        <View style={s.facts}>
-          <Fact label="Family" value={kidsLabel} />
-          <Fact label="Faith" value={currentMatch.lifestyle.religion} />
-          <Fact label="Height" value={cmToFeetInches(currentMatch.looks.heightCm)} />
-          <Fact label="Drinks" value={cap(currentMatch.lifestyle.drinking)} />
-          <Fact label="Exercise" value={cap(currentMatch.lifestyle.exercise)} />
-        </View>
-      </Card>
-
-      <Text style={[type.small, { marginTop: space.lg, textAlign: 'center' }]}>
-        Take your time. This match stays until one of you unmatches.
-      </Text>
+      <Text style={[type.small, { marginTop: space.xl, textAlign: 'center' }]}>No rush. {first} stays until one of you moves on.</Text>
     </Screen>
   );
 }
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, ' ');
-
-function Fact({ label, value }: { label: string; value?: string }) {
-  if (!value) return null;
-  return (
-    <View style={s.fact}>
-      <Text style={type.small}>{label}</Text>
-      <Text style={type.body}>{value}</Text>
-    </View>
-  );
-}
-
 const s = StyleSheet.create({
-  empty: { alignItems: 'center', paddingTop: space.xxl, gap: space.lg },
-  emptyIcon: { fontSize: 56 },
+  empty: { alignItems: 'center', paddingTop: space.xxl * 1.5, gap: space.lg, paddingHorizontal: space.md },
+  moon: { fontSize: 52 },
   emptyText: { textAlign: 'center', color: colors.muted },
-  countdown: { alignItems: 'center', marginVertical: space.lg },
-  relaxed: { textAlign: 'center', marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, alignSelf: 'stretch' },
-  score: { backgroundColor: colors.primarySoft, borderRadius: radius.pill, paddingHorizontal: space.lg, paddingVertical: 6, marginVertical: space.lg },
-  scoreText: { color: colors.primary, fontWeight: '700', fontSize: 15 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tag: { borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md, paddingVertical: 6 },
-  tagShared: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  tagText: { fontSize: 14, color: colors.ink },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.xl, rowGap: space.md },
-  fact: { width: '50%' },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg + 4, overflow: 'hidden', ...shadow },
+  cardBody: { padding: space.xl },
+  why: { backgroundColor: colors.sageSoft, borderRadius: radius.lg, padding: space.xl, marginTop: space.lg },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg },
+  fact: { backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: space.md + 2, paddingVertical: 7, borderWidth: 1, borderColor: colors.border },
+  factShared: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
+  factText: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink },
 });

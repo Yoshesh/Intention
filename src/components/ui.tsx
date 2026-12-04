@@ -1,3 +1,4 @@
+import Slider from '@react-native-community/slider';
 import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
@@ -13,11 +14,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, radius, space, type } from '../theme';
+import { colors, fonts, radius, shadow, space, type } from '../theme';
 
 export function Screen({ children, footer, scroll = true }: { children: ReactNode; footer?: ReactNode; scroll?: boolean }) {
   const body = scroll ? (
-    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
   ) : (
@@ -37,14 +38,15 @@ export function Title({ children, subtitle }: { children: ReactNode; subtitle?: 
   return (
     <View style={{ marginBottom: space.xl }}>
       <Text style={type.title}>{children}</Text>
-      {subtitle ? <Text style={[type.small, { marginTop: space.sm, fontSize: 15 }]}>{subtitle}</Text> : null}
+      {subtitle ? <Text style={[type.body, { color: colors.muted, marginTop: space.sm }]}>{subtitle}</Text> : null}
     </View>
   );
 }
 
+/** A question and its answers. */
 export function Section({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <View style={{ marginBottom: space.xl }}>
+    <View style={{ marginBottom: space.xl + 4 }}>
       <Text style={type.label}>{label}</Text>
       {hint ? <Text style={[type.small, { marginTop: 2 }]}>{hint}</Text> : null}
       <View style={{ marginTop: space.md }}>{children}</View>
@@ -52,7 +54,7 @@ export function Section({ label, hint, children }: { label: string; hint?: strin
   );
 }
 
-type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type ButtonVariant = 'primary' | 'soft' | 'secondary' | 'danger' | 'ghost';
 
 export function Button({
   title,
@@ -77,7 +79,9 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: v.bg, borderColor: v.border },
-        (pressed || disabled) && { opacity: disabled ? 0.4 : 0.85 },
+        variant === 'primary' && !disabled && styles.buttonLift,
+        pressed && { transform: [{ scale: 0.98 }], opacity: 0.92 },
+        disabled && { opacity: 0.4 },
         style,
       ]}
     >
@@ -88,9 +92,10 @@ export function Button({
 
 const buttonVariants: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.primary, fg: colors.primaryText, border: colors.primary },
+  soft: { bg: colors.primarySoft, fg: colors.primary, border: colors.primarySoft },
   secondary: { bg: colors.card, fg: colors.ink, border: colors.border },
-  danger: { bg: colors.card, fg: colors.danger, border: colors.danger },
-  ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
+  danger: { bg: colors.primarySoft, fg: colors.danger, border: colors.primarySoft },
+  ghost: { bg: 'transparent', fg: colors.muted, border: 'transparent' },
 };
 
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
@@ -99,9 +104,9 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={[styles.chip, selected && styles.chipOn]}
+      style={({ pressed }) => [styles.chip, selected && styles.chipOn, pressed && { transform: [{ scale: 0.97 }] }]}
     >
-      <Text style={[styles.chipText, selected && { color: colors.primaryText }]}>{label}</Text>
+      <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
     </Pressable>
   );
 }
@@ -158,14 +163,15 @@ export function MultiChipGroup<T extends string>({
 export function Field(props: TextInputProps & { label?: string }) {
   const { label, style, ...rest } = props;
   return (
-    <View style={{ marginBottom: space.lg }}>
+    <View style={{ marginBottom: space.xl }}>
       {label ? <Text style={[type.label, { marginBottom: space.sm }]}>{label}</Text> : null}
-      <TextInput placeholderTextColor={colors.muted} style={[styles.input, style]} {...rest} />
+      <TextInput placeholderTextColor={colors.faint} style={[styles.input, style]} {...rest} />
     </View>
   );
 }
 
-export function Stepper({
+/** A labelled slider with its value shown on the right, e.g. "From   27". */
+export function SliderRow({
   label,
   value,
   onChange,
@@ -183,29 +189,24 @@ export function Stepper({
   format?: (v: number) => string;
 }) {
   return (
-    <View style={styles.stepper}>
-      <Text style={type.body}>{label}</Text>
-      <View style={styles.stepperControls}>
-        <StepButton symbol="−" disabled={value - step < min} onPress={() => onChange(value - step)} label={`Decrease ${label}`} />
-        <Text style={[type.heading, styles.stepperValue]}>{format(value)}</Text>
-        <StepButton symbol="+" disabled={value + step > max} onPress={() => onChange(value + step)} label={`Increase ${label}`} />
+    <View style={{ paddingVertical: space.sm }}>
+      <View style={styles.sliderHead}>
+        <Text style={type.body}>{label}</Text>
+        <Text style={[type.heading, { color: colors.primary }]}>{format(value)}</Text>
       </View>
+      <Slider
+        accessibilityLabel={label}
+        value={value}
+        minimumValue={min}
+        maximumValue={max}
+        step={step}
+        onValueChange={(v) => onChange(Math.round(v))}
+        minimumTrackTintColor={colors.primary}
+        maximumTrackTintColor={colors.border}
+        thumbTintColor={colors.primary}
+        style={{ height: 40 }}
+      />
     </View>
-  );
-}
-
-function StepButton({ symbol, onPress, disabled, label }: { symbol: string; onPress: () => void; disabled: boolean; label: string }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={8}
-      style={[styles.stepButton, disabled && { opacity: 0.3 }]}
-    >
-      <Text style={styles.stepSymbol}>{symbol}</Text>
-    </Pressable>
   );
 }
 
@@ -223,10 +224,13 @@ export function Toggle({ label, value, onChange }: { label: string; value: boole
   );
 }
 
+/** Gentle step dots instead of a progress bar. */
 export function Progress({ step, total }: { step: number; total: number }) {
   return (
-    <View style={styles.progressTrack} accessibilityLabel={`Step ${step} of ${total}`}>
-      <View style={[styles.progressFill, { width: `${(step / total) * 100}%` }]} />
+    <View style={styles.dots} accessibilityLabel={`Step ${step} of ${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <View key={i} style={[styles.dot, i < step && styles.dotDone, i === step - 1 && styles.dotNow]} />
+      ))}
     </View>
   );
 }
@@ -238,24 +242,24 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   scroll: { padding: space.xl, paddingBottom: space.xxl },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.lg, gap: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.bg },
-  button: { minHeight: 52, borderRadius: radius.pill, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },
-  buttonText: { fontSize: 16, fontWeight: '600' },
+  footer: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.lg, gap: 2, backgroundColor: colors.bg },
+  button: { minHeight: 54, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },
+  buttonLift: { shadowColor: colors.primary, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  buttonText: { fontFamily: fonts.sansMedium, fontSize: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   chip: { paddingHorizontal: space.lg, paddingVertical: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, color: colors.ink },
-  input: { minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: space.lg, fontSize: 16, color: colors.ink, backgroundColor: colors.card },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.sm },
-  stepperControls: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  stepperValue: { minWidth: 64, textAlign: 'center' },
-  stepButton: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  stepSymbol: { fontSize: 22, color: colors.primary, marginTop: -2 },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
-  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  tick: { color: colors.primaryText, fontSize: 15, fontWeight: '700' },
-  progressTrack: { height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: space.xl, overflow: 'hidden' },
-  progressFill: { height: 4, backgroundColor: colors.primary },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, borderWidth: 1, borderColor: colors.border },
+  chipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  chipText: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
+  chipTextOn: { fontFamily: fonts.sansMedium, color: colors.primary },
+  input: { minHeight: 54, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: space.lg, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, backgroundColor: colors.card },
+  sliderHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10 },
+  box: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: colors.sage, borderColor: colors.sage },
+  tick: { color: '#fff', fontSize: 14, fontFamily: fonts.sansBold },
+  dots: { flexDirection: 'row', gap: 6, marginBottom: space.xl },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
+  dotDone: { backgroundColor: colors.primarySoft },
+  dotNow: { width: 22, backgroundColor: colors.primary },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, ...shadow },
 });

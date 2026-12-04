@@ -1,7 +1,7 @@
 import { Redirect, Stack } from 'expo-router';
 
 import { useAppState } from '../../state/AppState';
-import { colors } from '../../theme';
+import { stackScreenOptions } from '../../theme/navigation';
 
 export default function MainLayout() {
   const { ready, account, profile } = useAppState();
@@ -9,18 +9,11 @@ export default function MainLayout() {
 
   return (
     <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerShadowVisible: false,
-        headerTintColor: colors.primary,
-        headerTitleStyle: { color: colors.ink },
-        contentStyle: { backgroundColor: colors.bg },
-        headerBackButtonDisplayMode: 'minimal',
-      }}
+      screenOptions={stackScreenOptions}
     >
       <Stack.Screen name="match" options={{ title: 'Today' }} />
-      <Stack.Screen name="chat" options={{ title: 'Conversation' }} />
-      <Stack.Screen name="preferences" options={{ title: 'Preferences' }} />
+      <Stack.Screen name="chat" options={{ title: '' }} />
+      <Stack.Screen name="preferences" options={{ title: 'Your profile' }} />
     </Stack>
   );
 }

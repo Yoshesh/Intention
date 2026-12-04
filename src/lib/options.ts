@@ -49,11 +49,11 @@ export const EXERCISE: { value: Exercise; label: string }[] = [
 ];
 
 export const KIDS: { value: KidsPlan; label: string }[] = [
-  { value: 'want', label: 'Want kids' },
-  { value: 'open', label: 'Open to kids' },
-  { value: 'dont-want', label: "Don't want kids" },
+  { value: 'want', label: 'Yes, someday' },
+  { value: 'open', label: 'Open to it' },
+  { value: 'dont-want', label: 'Not for me' },
   { value: 'have-and-want-more', label: 'Have kids, want more' },
-  { value: 'have-and-done', label: "Have kids, don't want more" },
+  { value: 'have-and-done', label: 'Have kids, all set' },
 ];
 
 export const RELIGIONS = ['Christian', 'Catholic', 'Jewish', 'Muslim', 'Hindu', 'Buddhist', 'Spiritual', 'Agnostic', 'Atheist', 'Other'];
@@ -101,3 +101,12 @@ export function cmToFeetInches(cm: number): string {
   const totalInches = Math.round(cm / 2.54);
   return `${Math.floor(totalInches / 12)}'${totalInches % 12}"`;
 }
+
+/** How a member's family plans read on their profile. */
+export const KIDS_ON_PROFILE: Record<string, string> = {
+  want: 'Wants kids',
+  open: 'Open to kids',
+  'dont-want': "Doesn't want kids",
+  'have-and-want-more': 'Has kids, wants more',
+  'have-and-done': 'Has kids',
+};

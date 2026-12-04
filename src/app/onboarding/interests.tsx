@@ -13,11 +13,11 @@ export default function InterestsStep() {
   return (
     <StepScaffold
       step="interests"
-      title="What do you love doing?"
-      subtitle={`Pick ${MIN_INTERESTS} to ${MAX_INTERESTS}. Shared interests weigh heavily in your match.`}
+      title="What lights you up?"
+      subtitle={`Pick anywhere from ${MIN_INTERESTS} to ${MAX_INTERESTS}. Shared loves make the best first conversations.`}
     >
-      <Text style={[type.heading, { color: count >= MIN_INTERESTS ? colors.success : colors.muted, marginBottom: space.lg }]}>
-        {count} of {MAX_INTERESTS} selected
+      <Text style={[type.small, { color: count >= MIN_INTERESTS ? colors.sage : colors.muted, marginBottom: space.lg }]}>
+        {count === 0 ? 'Nothing picked yet' : count < MIN_INTERESTS ? `${count} picked, a couple more?` : `${count} picked, lovely`}
       </Text>
       {INTEREST_GROUPS.map((group) => (
         <Section key={group.title} label={group.title}>

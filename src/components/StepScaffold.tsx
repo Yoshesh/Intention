@@ -5,7 +5,7 @@ import { Text } from 'react-native';
 import { averageScore } from '../lib/photoAnalysis';
 import { useAppState } from '../state/AppState';
 import { STEPS, toProfile, useDraft, validateStep, withSuggestedAgeRange, type Step } from '../state/Draft';
-import { colors, space } from '../theme';
+import { colors, fonts, space } from '../theme';
 import { Button, Progress, Screen, Title } from './ui';
 
 /**
@@ -42,11 +42,11 @@ export function StepScaffold({ step, title, subtitle, children }: { step: Step; 
       footer={
         <>
           {error ? (
-            <Text style={{ color: colors.danger, fontSize: 14, marginBottom: space.xs }} accessibilityRole="alert">
+            <Text style={{ color: colors.danger, fontFamily: fonts.sans, fontSize: 14, marginBottom: space.sm, textAlign: 'center' }} accessibilityRole="alert">
               {error}
             </Text>
           ) : null}
-          <Button title={editing ? 'Save' : last ? 'Find my first match' : 'Continue'} onPress={next} />
+          <Button title={editing ? 'Save' : last ? 'Meet my first match' : 'Next'} onPress={next} />
         </>
       }
     >

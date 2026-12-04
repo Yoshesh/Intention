@@ -27,17 +27,17 @@ export default function About() {
   };
 
   return (
-    <StepScaffold step="about" title="Let's start with you" subtitle="The basics your match will see first.">
+    <StepScaffold step="about" title="First, a little about you" subtitle="Just the basics. You can change these any time.">
       <Field
-        label="First name"
+        label="What should we call you?"
         value={draft.firstName}
         onChangeText={(firstName) => update({ firstName })}
         autoComplete="given-name"
         textContentType="givenName"
-        placeholder="Your first name"
+        placeholder="First name"
       />
 
-      <Section label="Birthday" hint="Only your age is shown.">
+      <Section label="When's your birthday?" hint="Only your age shows on your profile.">
         <View style={s.dobRow}>
           <DobInput placeholder="MM" value={dob.m} max={2} onChange={(v) => setPart('m', v)} />
           <DobInput placeholder="DD" value={dob.d} max={2} onChange={(v) => setPart('d', v)} />
@@ -45,11 +45,11 @@ export default function About() {
         </View>
       </Section>
 
-      <Section label="I am a">
+      <Section label="I'm a">
         <ChipGroup options={GENDERS} value={draft.gender} onChange={(gender) => update({ gender })} />
       </Section>
 
-      <Section label="I want to meet">
+      <Section label="I'd like to meet">
         <ChipGroup
           options={SEEKING}
           value={draft.preferences.seeking}
@@ -58,19 +58,19 @@ export default function About() {
       </Section>
 
       <Field
-        label="A line about you (optional)"
+        label="Anything you'd like them to know?"
         value={draft.bio}
         onChangeText={(bio) => update({ bio })}
-        placeholder="What does a good life together look like to you?"
+        placeholder="Optional. What does a good Sunday look like for you?"
         multiline
         maxLength={240}
         style={{ minHeight: 96, paddingTop: 14, textAlignVertical: 'top' }}
       />
 
       <View style={s.pledge}>
-        <Text style={[type.heading, { marginBottom: space.xs }]}>Our one rule</Text>
+        <Text style={[type.quote, { marginBottom: space.xs }]}>Here for something real?</Text>
         <Text style={[type.small, { marginBottom: space.sm }]}>
-          Intention is strictly for people looking for a serious, committed relationship.
+          Everyone on Intention is looking for a lasting relationship, so you'll always know where you stand.
         </Text>
         <Toggle
           label="I'm here for a serious relationship"
@@ -92,12 +92,12 @@ function DobInput({ value, onChange, placeholder, max, wide }: { value: string; 
       keyboardType="number-pad"
       maxLength={max}
       accessibilityLabel={placeholder === 'YYYY' ? 'Birth year' : placeholder === 'MM' ? 'Birth month' : 'Birth day'}
-      style={[ui.input, { width: wide ? 110 : 72, textAlign: 'center' }]}
+      style={[ui.input, { width: wide ? 112 : 76, textAlign: 'center' }]}
     />
   );
 }
 
 const s = StyleSheet.create({
   dobRow: { flexDirection: 'row', gap: space.sm },
-  pledge: { backgroundColor: colors.primarySoft, borderRadius: 16, padding: space.lg },
+  pledge: { backgroundColor: colors.sageSoft, borderRadius: 22, padding: space.xl },
 });

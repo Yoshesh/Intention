@@ -1,27 +1,40 @@
-import { Stack } from 'expo-router';
+import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
+import { Fraunces_400Regular, Fraunces_400Regular_Italic, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
+import { useFonts } from 'expo-font';
+import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppStateProvider } from '../state/AppState';
 import { DraftProvider } from '../state/Draft';
-import { colors } from '../theme';
+import { stackScreenOptions } from '../theme/navigation';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
+  const [loaded, error] = useFonts({
+    Fraunces_400Regular,
+    Fraunces_400Regular_Italic,
+    Fraunces_600SemiBold,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_700Bold,
+  });
+
+  useEffect(() => {
+    if (loaded || error) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded, error]);
+
+  // If fonts fail to load, carry on with system fonts rather than a blank screen.
+  if (!loaded && !error) return null;
+
   return (
     <SafeAreaProvider>
       <AppStateProvider>
         <DraftProvider>
           <StatusBar style="dark" />
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: colors.bg },
-              headerShadowVisible: false,
-              headerTintColor: colors.primary,
-              headerTitleStyle: { color: colors.ink },
-              contentStyle: { backgroundColor: colors.bg },
-              headerBackButtonDisplayMode: 'minimal',
-            }}
-          >
+          <Stack screenOptions={stackScreenOptions}>
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="sign-in" options={{ headerShown: false }} />
             <Stack.Screen name="onboarding" options={{ headerShown: false }} />

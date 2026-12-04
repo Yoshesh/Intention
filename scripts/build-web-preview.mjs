@@ -26,7 +26,7 @@ if (bundles.length !== 1) {
   process.exit(1);
 }
 
-const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 let js = fs.readFileSync(path.join(jsDir, bundles[0]), 'utf8');
 let inlined = 0;
 js = js.replace(/uri:"\/(assets\/[^"]+)"/g, (whole, rel) => {
@@ -37,6 +37,20 @@ js = js.replace(/uri:"\/(assets\/[^"]+)"/g, (whole, rel) => {
   return `uri:"data:${mime};base64,${fs.readFileSync(file).toString('base64')}"`;
 });
 
+// Fonts are exported as `m.exports="/assets/....ttf"`. Inline only the faces the theme uses.
+const usedFonts = new Set(
+  [...fs.readFileSync(new URL('../src/theme/index.ts', import.meta.url), 'utf8').matchAll(/'((?:Fraunces|DMSans)_[A-Za-z0-9_]+)'/g)].map((m) => m[1]),
+);
+let fontsInlined = 0;
+js = js.replace(/m\.exports="\/(assets\/[^"]+\.(?:ttf|otf))"/g, (whole, rel) => {
+  const file = path.join(src, rel);
+  const face = path.basename(file).split('.')[0];
+  if (!usedFonts.has(face) || !fs.existsSync(file)) return whole;
+  fontsInlined++;
+  return `m.exports="data:${MIME[path.extname(file)]};base64,${fs.readFileSync(file).toString('base64')}"`;
+});
+console.log(`inlined ${fontsInlined} of ${usedFonts.size} theme fonts`);
+
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -44,7 +58,7 @@ const html = `<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Intention</title>
 <style>
-html,body{height:100%;margin:0;background:#F6F1EA}
+html,body{height:100%;margin:0;background:#FBF6F0}
 body{overflow:hidden}
 #root{display:flex;height:100%;flex:1}
 /* On wide screens, show the app at phone size. */
