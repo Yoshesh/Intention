@@ -6,7 +6,7 @@ import { emptyMatchState, rateMatchEnding, resolveDailyMatch, unmatch as unmatch
 import { seedRating, type Rating } from '../lib/rating';
 import type { Account, ChatMessage, DailyMatchState, Profile } from '../lib/types';
 
-const KEY = 'intention/state/v1';
+const KEY = 'intention/state/v2';
 
 interface Persisted {
   account: Account | null;

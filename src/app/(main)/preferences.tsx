@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Portrait } from '../../components/Portrait';
 import { Button, Screen } from '../../components/ui';
 import { ageOn } from '../../lib/matching';
@@ -12,6 +14,7 @@ import { colors, radius, shadow, space, type } from '../../theme';
 export default function Preferences() {
   const { profile, account, signOut } = useAppState();
   const { reset } = useDraft();
+  const [confirmReset, setConfirmReset] = useState(false);
   if (!profile) return null;
 
   const p = profile.preferences;
@@ -58,10 +61,16 @@ export default function Preferences() {
       </View>
 
       <Text style={[type.small, { marginTop: space.xxl, marginBottom: space.md, textAlign: 'center' }]}>Signed in as {account?.email}</Text>
-      <Button
-        title="Sign out"
-        variant="ghost"
-        onPress={async () => {
+      <Button title="Start over" variant="ghost" onPress={() => setConfirmReset(true)} />
+      <ConfirmDialog
+        visible={confirmReset}
+        title="Start over?"
+        message="This signs you out and clears everything on this device: your profile, today's match and your chats. You'll begin again from the sign-in screen."
+        confirmLabel="Clear and start over"
+        cancelLabel="Never mind"
+        onCancel={() => setConfirmReset(false)}
+        onConfirm={async () => {
+          setConfirmReset(false);
           await signOut();
           router.replace('/sign-in');
         }}
