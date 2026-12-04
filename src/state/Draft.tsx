@@ -9,6 +9,10 @@ export interface Draft {
   birthdate: string;
   gender: Gender | null;
   bio: string;
+  /** Photo URIs (data URIs while there is no upload server). */
+  photos: string[];
+  /** Hidden looks scores from photo analysis, one per photo (null = not analysed). Never shown. */
+  photoScores: (number | null)[];
   seriousCommitment: boolean;
   location: Location | null;
   interests: string[];
@@ -17,7 +21,10 @@ export interface Draft {
   preferences: Omit<Preferences, 'seeking'> & { seeking: Gender | null };
 }
 
-export const STEPS = ['about', 'location', 'age', 'interests', 'lifestyle', 'looks'] as const;
+export const MIN_PHOTOS = 1;
+export const MAX_PHOTOS = 4;
+
+export const STEPS = ['about', 'photos', 'location', 'age', 'interests', 'lifestyle', 'looks'] as const;
 export type Step = (typeof STEPS)[number];
 
 const DEFAULT_AGE_RANGE = { minAge: 25, maxAge: 38 };
@@ -42,6 +49,8 @@ export function blankDraft(): Draft {
     birthdate: '',
     gender: null,
     bio: '',
+    photos: [],
+    photoScores: [],
     seriousCommitment: false,
     location: null,
     interests: [],
@@ -60,7 +69,15 @@ export function blankDraft(): Draft {
 }
 
 export function draftFromProfile(p: Profile): Draft {
-  return { ...p, lifestyle: { ...p.lifestyle }, looks: { ...p.looks }, preferences: { ...p.preferences } };
+  const photos = p.photos ?? [];
+  return {
+    ...p,
+    photos,
+    photoScores: photos.map(() => null),
+    lifestyle: { ...p.lifestyle },
+    looks: { ...p.looks },
+    preferences: { ...p.preferences },
+  };
 }
 
 const LIFESTYLE_KEYS: (keyof Lifestyle)[] = ['drinking', 'smoking', 'exercise', 'kids', 'religion', 'religionImportance', 'diet', 'schedule'];
@@ -78,6 +95,10 @@ export function validateStep(step: Step, d: Draft, today: Date = new Date()): st
       if (!d.seriousCommitment) return 'Intention is only for people seeking a serious relationship.';
       return null;
     }
+    case 'photos':
+      if (d.photos.length < MIN_PHOTOS) return 'Add at least one photo where your face is clearly visible.';
+      if (d.photos.length > MAX_PHOTOS) return `You can add up to ${MAX_PHOTOS} photos.`;
+      return null;
     case 'location':
       return d.location ? null : 'Please set your location.';
     case 'age':
@@ -95,8 +116,9 @@ export function validateStep(step: Step, d: Draft, today: Date = new Date()): st
   }
 }
 
-export function toProfile(d: Draft, id: string): Profile {
-  for (const s of STEPS) {
+/** Builds the profile, validating `steps` (all by default; an edit checks just the step being edited). */
+export function toProfile(d: Draft, id: string, steps: readonly Step[] = STEPS): Profile {
+  for (const s of steps) {
     const err = validateStep(s, d);
     if (err) throw new Error(err);
   }
@@ -106,6 +128,7 @@ export function toProfile(d: Draft, id: string): Profile {
     birthdate: d.birthdate,
     gender: d.gender!,
     bio: d.bio.trim(),
+    photos: d.photos,
     seriousCommitment: d.seriousCommitment,
     location: d.location!,
     interests: d.interests,

@@ -11,6 +11,8 @@ function complete(): Draft {
     birthdate: '1994-03-02',
     gender: 'woman',
     seriousCommitment: true,
+    photos: ['data:image/jpeg;base64,AAAA'],
+    photoScores: [null],
     location: { city: 'Toronto', latitude: 43.65, longitude: -79.38 },
     interests: ['Hiking', 'Cooking', 'Reading'],
     lifestyle: { drinking: 'socially', smoking: 'never', exercise: 'regularly', kids: 'want', religion: 'Jewish', religionImportance: 'somewhat', diet: 'anything', schedule: 'flexible' },
@@ -28,6 +30,9 @@ describe('onboarding validation', () => {
   });
   it('requires the serious-relationship pledge', () => {
     expect(validateStep('about', { ...complete(), seriousCommitment: false }, TODAY)).toMatch(/serious/);
+  });
+  it('requires at least one photo', () => {
+    expect(validateStep('photos', { ...complete(), photos: [] })).toMatch(/photo/);
   });
   it('requires at least 3 interests', () => {
     expect(validateStep('interests', { ...complete(), interests: ['Hiking'] })).not.toBeNull();

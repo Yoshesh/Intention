@@ -1,8 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { getMemberPool, sampleMember } from '../data/demoPool';
-import { emptyMatchState, resolveDailyMatch, unmatch as unmatchRule } from '../lib/dailyMatch';
+import { demoRating, getMemberPool, sampleMember } from '../data/demoPool';
+import { emptyMatchState, rateMatchEnding, resolveDailyMatch, unmatch as unmatchRule } from '../lib/dailyMatch';
+import { seedRating, type Rating } from '../lib/rating';
 import type { Account, ChatMessage, DailyMatchState, Profile } from '../lib/types';
 
 const KEY = 'intention/state/v1';
@@ -11,9 +12,14 @@ interface Persisted {
   account: Account | null;
   profile: Profile | null;
   match: DailyMatchState;
+  /**
+   * Hidden match ratings by member id. Deliberately not exposed through the context,
+   * so no screen can show them. TODO(backend): keep these on the server only.
+   */
+  ratings: Record<string, Rating>;
 }
 
-interface AppState extends Persisted {
+interface AppState extends Omit<Persisted, 'ratings'> {
   ready: boolean;
   pool: Profile[];
   currentMatch: Profile | null;
@@ -21,7 +27,8 @@ interface AppState extends Persisted {
   /** Demo only: sign in as the built-in sample member. */
   signInAsSample(): void;
   signOut(): Promise<void>;
-  saveProfile(profile: Profile): Promise<void>;
+  /** Saves the profile. `photoScore` (hidden, 1–10) seeds the match rating while it's still provisional. */
+  saveProfile(profile: Profile, photoScore?: number | null): Promise<void>;
   refreshMatch(): void;
   unmatch(): void;
   sendMessage(text: string): void;
@@ -29,7 +36,7 @@ interface AppState extends Persisted {
 
 const Ctx = createContext<AppState | null>(null);
 
-const initial: Persisted = { account: null, profile: null, match: emptyMatchState() };
+const initial: Persisted = { account: null, profile: null, match: emptyMatchState(), ratings: {} };
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(initial);
@@ -60,13 +67,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [state, ready]);
 
   const refreshMatch = useCallback(() => {
-    setState((s) => (s.profile ? { ...s, match: resolveDailyMatch(s.match, s.profile, pool) } : s));
+    setState((s) => {
+      if (!s.profile) return s;
+      const ratingOf = (id: string) => s.ratings[id] ?? demoRating(id);
+      return { ...s, match: resolveDailyMatch(s.match, s.profile, pool, new Date(), ratingOf) };
+    });
   }, [pool]);
 
   const value = useMemo<AppState>(() => {
     const currentMatch = pool.find((p) => p.id === state.match.matchId) ?? null;
+    const { ratings: _hidden, ...visible } = state;
     return {
-      ...state,
+      ...visible,
       ready,
       pool,
       currentMatch,
@@ -76,18 +88,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       },
       signInAsSample() {
         const { email, profile } = sampleMember();
-        setState({ account: { email, createdAt: new Date().toISOString() }, profile, match: emptyMatchState() });
+        setState({ account: { email, createdAt: new Date().toISOString() }, profile, match: emptyMatchState(), ratings: {} });
       },
       async signOut() {
         setState(initial);
       },
-      async saveProfile(profile) {
+      async saveProfile(profile, photoScore) {
         // Changing preferences doesn't hand out an extra match today; it applies from the next match.
-        setState((s) => ({ ...s, profile }));
+        setState((s) => {
+          const current = s.ratings[profile.id];
+          // Like chess: the photo score only sets the starting rating; once real outcomes exist they decide.
+          const reseed = (!current || current.games === 0) && (photoScore != null || !current);
+          return reseed ? { ...s, profile, ratings: { ...s.ratings, [profile.id]: seedRating(photoScore) } } : { ...s, profile };
+        });
       },
       refreshMatch,
       unmatch() {
-        setState((s) => ({ ...s, match: unmatchRule(s.match) }));
+        setState((s) => {
+          const them = s.match.matchId;
+          if (!them || !s.profile) return { ...s, match: unmatchRule(s.match) };
+          const me = s.profile.id;
+          const messages = s.match.conversations[them]?.length ?? 0;
+          const [mine, theirs] = rateMatchEnding(s.ratings[me], s.ratings[them] ?? demoRating(them), true, messages);
+          return { ...s, match: unmatchRule(s.match), ratings: { ...s.ratings, [me]: mine, [them]: theirs } };
+        });
       },
       sendMessage(text) {
         const body = text.trim();

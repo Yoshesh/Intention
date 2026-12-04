@@ -5,6 +5,7 @@
  * with an API call when the server is ready.
  */
 import { BODY_TYPES, CITIES, DIETS, EXERCISE, FREQUENCIES, INTEREST_GROUPS, KIDS, RELIGIONS, SCHEDULES } from '../lib/options';
+import { seedRating, type Rating } from '../lib/rating';
 import type { Gender, Profile } from '../lib/types';
 
 const WOMEN = ['Maya', 'Noa', 'Claire', 'Sofia', 'Leah', 'Hannah', 'Amira', 'Julia', 'Grace', 'Elena', 'Priya', 'Talia', 'Nora', 'Isabel', 'Rachel'];
@@ -87,6 +88,21 @@ function build(): Profile[] {
 }
 
 const POOL = build();
+
+/**
+ * Sample members have no photos, so each gets a stand-in hidden rating as if
+ * their photos had been scored (spread 3–8 out of 10), plus a few past matches.
+ */
+const DEMO_RATINGS: Record<string, Rating> = (() => {
+  const rand = mulberry32(777);
+  const out: Record<string, Rating> = {};
+  for (const p of POOL) out[p.id] = { ...seedRating(3 + rand() * 5), games: Math.floor(rand() * 15) };
+  return out;
+})();
+
+export function demoRating(id: string): Rating | undefined {
+  return DEMO_RATINGS[id];
+}
 
 export async function getMemberPool(): Promise<Profile[]> {
   return POOL;

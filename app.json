@@ -43,6 +43,13 @@
         {
           "locationWhenInUsePermission": "Intention uses your location to find a serious match near you."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Intention needs your photos so you can add them to your profile.",
+          "cameraPermission": false
+        }
       ]
     ]
   }

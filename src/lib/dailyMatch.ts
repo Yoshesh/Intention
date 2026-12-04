@@ -1,4 +1,5 @@
-import { findDailyMatch } from './matching';
+import { findDailyMatch, type RatingLookup } from './matching';
+import { applyOutcome, defaultRating, type Rating } from './rating';
 import type { DailyMatchState, Profile } from './types';
 
 /** Local calendar day as yyyy-mm-dd. */
@@ -26,6 +27,7 @@ export function resolveDailyMatch(
   me: Profile,
   pool: Profile[],
   now: Date = new Date(),
+  ratingOf?: RatingLookup,
 ): DailyMatchState {
   const today = dayKey(now);
 
@@ -38,7 +40,7 @@ export function resolveDailyMatch(
   if (state.day === today && state.unmatchedToday) return state;
 
   // No match yet today (new member, or nobody was available earlier): look now.
-  const best = findDailyMatch(me, pool, state.history, now);
+  const best = findDailyMatch(me, pool, state.history, now, ratingOf);
   return {
     ...state,
     day: today,
@@ -59,4 +61,21 @@ export function msUntilNextMatch(now: Date = new Date()): number {
   const next = new Date(now);
   next.setHours(24, 0, 0, 0);
   return next.getTime() - now.getTime();
+}
+
+/**
+ * Hidden-rating update when a match ends. The person who unmatched "wins"
+ * that game; a conversation that kept going (enough messages) is a draw.
+ * Returns the new ratings for [me, them].
+ */
+export function rateMatchEnding(
+  me: Rating | undefined,
+  them: Rating | undefined,
+  iUnmatched: boolean,
+  messagesExchanged: number,
+): [Rating, Rating] {
+  const a = me ?? defaultRating();
+  const b = them ?? defaultRating();
+  const realConversation = messagesExchanged >= 20;
+  return applyOutcome(a, b, realConversation ? 'draw' : iUnmatched ? 'a-wins' : 'b-wins');
 }

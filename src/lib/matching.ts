@@ -1,3 +1,4 @@
+import { DEFAULT_ELO, ratingWindow, type Rating } from './rating';
 import type { Lifestyle, Profile } from './types';
 
 /** Age in whole years on the given date. */
@@ -182,17 +183,32 @@ export interface DailyPick extends RankedCandidate {
   relaxed: boolean;
 }
 
-/** Today's match: the best mutual fit, or failing that the closest compatible person. */
+/** Looks up a member's hidden rating. Members without one count as new (default rating). */
+export type RatingLookup = (id: string) => Rating | undefined;
+
+/** Points of ranking lost per rating point apart: 100 Elo apart costs 4 compatibility points. */
+const GAP_PENALTY = 1 / 25;
+
+/**
+ * Today's match: the best mutual fit, or failing that the closest compatible person.
+ * Within each step of loosening preferences, people with a similar hidden rating
+ * come first (tight window, then wider, then anyone), like pairing chess players by rating.
+ */
 export function findDailyMatch(
   me: Profile,
   pool: Profile[],
   exclude: Iterable<string> = [],
   today: Date = new Date(),
+  ratingOf: RatingLookup = () => undefined,
 ): DailyPick | null {
   const seen = new Set(exclude);
   const eligible = pool.filter(
     (c) => c.id !== me.id && !seen.has(c.id) && me.seriousCommitment && c.seriousCommitment && c.preferences.seeking === me.gender,
   );
+  const mine = ratingOf(me.id);
+  const myElo = mine?.elo ?? DEFAULT_ELO;
+  const gap = (c: Profile) => Math.abs((ratingOf(c.id)?.elo ?? DEFAULT_ELO) - myElo);
+
   for (const [i, tier] of TIERS.entries()) {
     const fits = eligible.filter(
       (c) =>
@@ -200,15 +216,23 @@ export function findDailyMatch(
         (tier.theirs ? meetsRequirementsOf(c, me, today, tier.theirs) : c.gender === me.preferences.seeking),
     );
     if (fits.length === 0) continue;
-    // Strict tier ranks by compatibility; looser tiers favour whoever is nearest, then most compatible.
-    const ranked = fits
-      .map((profile) => ({ profile, score: compatibility(me, profile, today) }))
-      .sort((x, y) =>
-        i <= 1
-          ? y.score - x.score || x.profile.id.localeCompare(y.profile.id)
-          : distanceKm(me.location, x.profile.location) - distanceKm(me.location, y.profile.location) || y.score - x.score,
-      );
-    return { ...ranked[0], relaxed: i > 0 };
+
+    for (const step of [0, 1, 2]) {
+      const window = ratingWindow(step, mine?.games ?? 0);
+      const inWindow = fits.filter((c) => gap(c) <= window);
+      if (inWindow.length === 0) continue;
+      // Strict tiers rank by compatibility less the rating gap; looser tiers favour whoever is nearest.
+      const ranked = inWindow
+        .map((profile) => ({ profile, score: compatibility(me, profile, today) }))
+        .sort((x, y) =>
+          i <= 1
+            ? y.score - gap(y.profile) * GAP_PENALTY - (x.score - gap(x.profile) * GAP_PENALTY) ||
+              x.profile.id.localeCompare(y.profile.id)
+            : distanceKm(me.location, x.profile.location) - distanceKm(me.location, y.profile.location) ||
+              gap(x.profile) - gap(y.profile),
+        );
+      return { ...ranked[0], relaxed: i > 0 };
+    }
   }
   return null;
 }

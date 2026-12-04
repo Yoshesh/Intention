@@ -93,7 +93,7 @@ export default function MatchScreen() {
       />
       <Text style={[type.label, { marginBottom: space.md }]}>Your match for today</Text>
       <Card style={{ alignItems: 'center' }}>
-        <Avatar name={currentMatch.firstName} photoUrl={currentMatch.photoUrl} size={112} />
+        <Avatar name={currentMatch.firstName} photoUrl={currentMatch.photos?.[0] ?? currentMatch.photoUrl} size={112} />
         <Text style={[type.title, { marginTop: space.lg }]}>
           {currentMatch.firstName}, {ageOn(currentMatch.birthdate)}
         </Text>

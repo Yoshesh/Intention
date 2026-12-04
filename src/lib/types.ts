@@ -56,6 +56,8 @@ export interface Profile {
   birthdate: string; // ISO yyyy-mm-dd
   gender: Gender;
   bio: string;
+  /** Profile photos (URIs). The first is the main photo. */
+  photos?: string[];
   photoUrl?: string;
   location: Location;
   interests: string[];

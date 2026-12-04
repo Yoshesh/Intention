@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
+import { averageScore } from '../lib/photoAnalysis';
 import { useAppState } from '../state/AppState';
 import { STEPS, toProfile, useDraft, validateStep, withSuggestedAgeRange, type Step } from '../state/Draft';
 import { colors, space } from '../theme';
@@ -25,10 +26,10 @@ export function StepScaffold({ step, title, subtitle, children }: { step: Step; 
     if (err) return setError(err);
     setError(null);
     if (editing && profile) {
-      await saveProfile(toProfile(draft, profile.id));
+      await saveProfile(toProfile(draft, profile.id, [step]), averageScore(draft.photoScores));
       router.back();
     } else if (last) {
-      await saveProfile(toProfile(draft, `me-${Date.now()}`));
+      await saveProfile(toProfile(draft, `me-${Date.now()}`), averageScore(draft.photoScores));
       router.replace('/match');
     } else {
       if (step === 'about') reset(withSuggestedAgeRange(draft));

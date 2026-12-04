@@ -1,0 +1,45 @@
+import { z } from 'zod';
+
+/** What the model returns for one photo. */
+export const PhotoAssessment = z.object({
+  single_person: z.boolean().describe('Exactly one person is the clear subject of the photo.'),
+  face_clearly_visible: z.boolean().describe("The person's face is visible and recognisable (not hidden, heavily filtered, or tiny)."),
+  appears_adult: z.boolean().describe('The person clearly appears to be an adult (18+). If in any doubt, false.'),
+  appropriate: z.boolean().describe('No nudity, sexual content, violence, weapons pointed at camera, or hateful symbols.'),
+  looks_score: z
+    .number()
+    .describe('1–10: how appealing this photo of the person is likely to be to a typical dating-app viewer. 5.5 is average.'),
+});
+export type PhotoAssessment = z.infer<typeof PhotoAssessment>;
+
+export interface PhotoResult {
+  accepted: boolean;
+  reason?: string;
+  /** Hidden looks score (1–10) or null if the photo was not scored. */
+  score: number | null;
+}
+
+export interface PhotoResult {
+  accepted: boolean;
+  reason?: string;
+  /** Hidden looks score (1–10) or null if the photo was not scored. */
+  score: number | null;
+}
+
+/** Turns the model's assessment into what the app needs. Exported for tests. */
+export function toResult(a: PhotoAssessment): PhotoResult {
+  const score = Math.round(Math.min(10, Math.max(1, a.looks_score)) * 10) / 10;
+  if (!a.appears_adult) {
+    return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
+  }
+  if (!a.appropriate) {
+    return { accepted: false, reason: 'This photo isn’t suitable for a profile. Please choose another.', score: null };
+  }
+  if (!a.single_person) {
+    return { accepted: false, reason: 'Please use a photo of just you, without other people.', score: null };
+  }
+  if (!a.face_clearly_visible) {
+    return { accepted: false, reason: 'Please use a photo where your face is clearly visible.', score: null };
+  }
+  return { accepted: true, score };
+}

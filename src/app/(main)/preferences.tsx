@@ -21,6 +21,7 @@ export default function Preferences() {
 
   const rows: { step: Step; title: string; summary: string }[] = [
     { step: 'about', title: 'About me', summary: `${profile.firstName}, ${ageOn(profile.birthdate)} · seeking ${p.seeking === 'man' ? 'men' : 'women'}` },
+    { step: 'photos', title: 'Photos', summary: profile.photos?.length ? `${profile.photos.length} photo${profile.photos.length > 1 ? 's' : ''}` : 'No photos yet' },
     { step: 'location', title: 'Location', summary: `${profile.location.city} · within ${p.maxDistanceKm} km` },
     { step: 'age', title: 'Age', summary: `${p.minAge} – ${p.maxAge}` },
     { step: 'interests', title: 'Interests', summary: profile.interests.join(', ') },
