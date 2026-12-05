@@ -35,21 +35,12 @@ export interface Looks {
 }
 
 /** Who the person is looking for. */
+/** All a member chooses about who they meet. Everything else is for the AI matchmaker to weigh. */
 export interface Preferences {
   seeking: Gender;
   minAge: number;
   maxAge: number;
   maxDistanceKm: number;
-  minHeightCm: number;
-  maxHeightCm: number;
-  /** Empty = no preference. */
-  bodyTypes: BodyType[];
-  /** Lifestyle deal-breakers. */
-  dealBreakers: {
-    smoking: boolean; // won't date someone who smokes often/socially
-    kidsMismatch: boolean; // must agree on wanting kids
-    religionMismatch: boolean; // must share religion
-  };
 }
 
 export interface Profile {
@@ -92,6 +83,8 @@ export interface DailyMatchState {
   unmatchedToday: boolean;
   /** Everyone the member has ever been shown; never shown again. */
   history: string[];
+  /** The AI's one-sentence reason for each match it picked, by member id. */
+  why?: Record<string, string>;
   /** People the member turned down. Hidden from the Matches tab for good. */
   passed?: string[];
   conversations: Record<string, ChatMessage[]>;

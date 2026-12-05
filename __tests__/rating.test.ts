@@ -15,7 +15,7 @@ function person(id: string, gender: 'man' | 'woman', seeking: 'man' | 'woman'): 
     interests: ['Hiking', 'Cooking', 'Reading'],
     lifestyle: { drinking: 'socially', smoking: 'never', exercise: 'regularly', kids: 'want', religion: 'Other', religionImportance: 'somewhat', diet: 'anything', schedule: 'flexible' },
     looks: { heightCm: 175, bodyType: 'athletic' },
-    preferences: { seeking, minAge: 25, maxAge: 40, maxDistanceKm: 50, minHeightCm: 140, maxHeightCm: 220, bodyTypes: [], dealBreakers: { smoking: false, kidsMismatch: false, religionMismatch: false } },
+    preferences: { seeking, minAge: 25, maxAge: 40, maxDistanceKm: 50, },
     seriousCommitment: true,
   };
 }

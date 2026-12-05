@@ -1,8 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { demoMembersNear, demoRating, getMemberPool, sampleMember } from '../data/demoPool';
-import { emptyMatchState, rateMatchEnding, resolveDailyMatch, unmatch as unmatchRule } from '../lib/dailyMatch';
+import { pickWithAI } from '../lib/aiMatch';
+import { emptyMatchState, needsNewMatch, rateMatchEnding, resolveDailyMatch, unmatch as unmatchRule, type MatchPick } from '../lib/dailyMatch';
+import { findCandidates } from '../lib/matching';
 import { seedRating, type Rating } from '../lib/rating';
 import type { Account, ChatMessage, DailyMatchState, Profile } from '../lib/types';
 
@@ -23,13 +25,15 @@ interface AppState extends Omit<Persisted, 'ratings'> {
   ready: boolean;
   pool: Profile[];
   currentMatch: Profile | null;
+  /** True while the AI matchmaker is choosing today's match. */
+  choosing: boolean;
   signIn(email: string): Promise<void>;
   /** Demo only: sign in as the built-in sample member. */
   signInAsSample(): void;
   signOut(): Promise<void>;
   /** Saves the profile. `photoScore` (hidden, 1–10) seeds the match rating while it's still provisional. */
   saveProfile(profile: Profile, photoScore?: number | null): Promise<void>;
-  refreshMatch(): void;
+  refreshMatch(): Promise<void>;
   /** Moves the member's own location (from the location tracker). Today's match stays. */
   updateLocation(location: Profile['location']): void;
   unmatch(): void;
@@ -76,11 +80,38 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [basePool, lat, lon, city],
   );
 
-  const refreshMatch = useCallback(() => {
-    setState((s) => {
-      if (!s.profile) return s;
+  // The latest state, for the async match search (which must not act on a stale copy).
+  const latest = useRef(state);
+  latest.current = state;
+  const [choosing, setChoosing] = useState(false);
+  const searching = useRef(false);
+
+  const refreshMatch = useCallback(async () => {
+    if (searching.current) return;
+    const s = latest.current;
+    const now = new Date();
+    let pick: MatchPick | null = null;
+    if (s.profile && needsNewMatch(s.match, s.profile, pool, now)) {
+      // Time for someone new: let the AI choose from the shortlist first.
       const ratingOf = (id: string) => s.ratings[id] ?? demoRating(id);
-      return { ...s, match: resolveDailyMatch(s.match, s.profile, pool, new Date(), ratingOf) };
+      const { candidates } = findCandidates(s.profile, pool, s.match.history, now, ratingOf);
+      if (candidates.length > 1) {
+        searching.current = true;
+        setChoosing(true);
+        try {
+          pick = await pickWithAI(s.profile, candidates.map((c) => c.profile));
+        } catch {
+          pick = null; // the app's own ranking decides instead
+        } finally {
+          searching.current = false;
+          setChoosing(false);
+        }
+      }
+    }
+    setState((cur) => {
+      if (!cur.profile) return cur;
+      const ratingOf = (id: string) => cur.ratings[id] ?? demoRating(id);
+      return { ...cur, match: resolveDailyMatch(cur.match, cur.profile, pool, new Date(), ratingOf, pick) };
     });
   }, [pool]);
 
@@ -92,6 +123,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       ready,
       pool,
       currentMatch,
+      choosing,
       // TODO(backend): replace with real authentication (e.g. Sign in with Apple / Google / email OTP).
       async signIn(email) {
         setState((s) => ({ ...s, account: { email: email.trim().toLowerCase(), createdAt: new Date().toISOString() } }));
@@ -138,7 +170,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         });
       },
     };
-  }, [state, ready, pool, refreshMatch]);
+  }, [state, ready, pool, refreshMatch, choosing]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

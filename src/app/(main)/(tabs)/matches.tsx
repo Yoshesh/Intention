@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState as RNAppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState as RNAppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Portrait } from '../../../components/Portrait';
@@ -16,14 +16,18 @@ import type { Profile } from '../../../lib/types';
 import { colors, fonts, radius, shadow, space, type } from '../../../theme';
 
 export default function MatchScreen() {
-  const { profile, currentMatch, match, pool, refreshMatch, unmatch } = useAppState();
+  const { profile, currentMatch, match, pool, refreshMatch, unmatch, choosing } = useAppState();
   const countdown = useCountdownToNextMatch();
   const [letGo, setLetGo] = useState(false);
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width, 430) - space.xl * 2;
 
   // Check for a new day whenever the screen is shown or the app returns to the foreground.
-  useFocusEffect(useCallback(() => refreshMatch(), [refreshMatch]));
+  useFocusEffect(
+    useCallback(() => {
+      refreshMatch();
+    }, [refreshMatch]),
+  );
   useEffect(() => {
     const sub = RNAppState.addEventListener('change', (s) => s === 'active' && refreshMatch());
     return () => sub.remove();
@@ -40,6 +44,18 @@ export default function MatchScreen() {
     .map((id) => pool.find((p) => p.id === id))
     .filter((p): p is Profile => !!p);
   const earlier = past.length ? <PastMatches people={past} /> : null;
+
+  if (!currentMatch && choosing) {
+    return (
+      <Screen>
+        <View style={s.empty}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={[type.title, { textAlign: 'center' }]}>Finding someone for you…</Text>
+          <Text style={[type.body, s.emptyText]}>Reading a few profiles to pick the one you'll most likely get along with.</Text>
+        </View>
+      </Screen>
+    );
+  }
 
   if (!currentMatch) {
     const resting = match.unmatchedToday;
@@ -110,8 +126,10 @@ export default function MatchScreen() {
       </View>
 
       <View style={s.why}>
-        <Text style={[type.label, { color: colors.sage, marginBottom: space.xs }]}>Why we think you'll click</Text>
-        <Text style={type.body}>{whyYouClick(profile, currentMatch)}</Text>
+        <Text style={[type.label, { color: colors.sage, marginBottom: space.xs }]}>
+          {match.why?.[currentMatch.id] ? `Why we picked ${first}` : "Why we think you'll click"}
+        </Text>
+        <Text style={type.body}>{match.why?.[currentMatch.id] ?? whyYouClick(profile, currentMatch)}</Text>
         {relaxed ? (
           <Text style={[type.small, { marginTop: space.sm }]}>
             {(() => {

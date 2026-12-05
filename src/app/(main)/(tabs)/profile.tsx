@@ -35,8 +35,8 @@ export default function ProfileScreen() {
     },
     {
       step: 'looks',
-      title: 'Your type',
-      summary: `${cmToFeetInches(profile.looks.heightCm)} · looking for ${cmToFeetInches(p.minHeightCm)}–${cmToFeetInches(p.maxHeightCm)}${p.bodyTypes.length ? `, ${p.bodyTypes.join('/')}` : ''}`,
+      title: 'Height & build',
+      summary: `${cmToFeetInches(profile.looks.heightCm)} · ${profile.looks.bodyType}`,
     },
   ];
 

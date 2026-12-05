@@ -40,9 +40,12 @@ Location only ever comes from the phone's GPS, so members are really where they 
 
 The engine is in `src/lib/matching.ts`.
 
-1. **Hard filters, checked both ways.** Each person must be the gender the other is seeking and inside their age range, distance, height range and preferred builds. Both must have taken the serious-relationship pledge. Deal-breakers apply too: smoking, disagreeing about kids, or a different faith.
-   **When nobody fits everything**, the search loosens step by step so there's still a match: first the other person's preferences, then distance, height and build. Your age range is the firm one: it stretches by **at most 3 years** either side (never under 18), and only after everyone inside it has been tried at that distance. The other person's age range stretches by at most 5. Gender, the pledge and deal-breakers never loosen. A match card that's outside your preferences says so ("2 years older than you asked for…").
-2. **Compatibility score (0–100):**
+1. **Only three filters, checked both ways.** Each person must be the gender the other wants to meet, inside their age range, and within the distance they'd travel. Both must have taken the serious-relationship pledge. That's all members choose. Interests, lifestyle, faith, kids, height and build are never filters.
+
+   **When nobody fits**, distance loosens step by step, and the age range stretches by **at most 3 years** either side (never under 18), only after everyone inside it has been tried at that distance. The other person's age range stretches by at most 5. A match card outside your ages says so.
+2. **The AI picks who you'll get along with** (`src/lib/aiMatch.ts`, `server/src/pickMatch.ts`). The app shortlists up to 6 people who pass the filters (ranked by its own compatibility score and the hidden rating below), and Claude reads both profiles in words (bio, interests, lifestyle: no photos, looks or ratings) and picks the one you're most likely to get along with, plus one sentence on why, shown on the match card. In the phone app this is `POST /match/pick` on the server; in the preview, the page asks Claude. If the AI isn't available or names someone not on the shortlist, the top of the shortlist is used.
+
+   The app's own compatibility score (0–100), used for the shortlist and as the fallback:
    - shared interests: 40%
    - lifestyle alignment: 35%
    - fit inside each other's age range: 15%

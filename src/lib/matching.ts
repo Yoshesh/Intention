@@ -25,53 +25,33 @@ export function distanceKm(
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-const smokes = (l: Lifestyle) => l.smoking === 'socially' || l.smoking === 'often';
 const wantsKids = (l: Lifestyle) => l.kids === 'want' || l.kids === 'have-and-want-more';
 const noKids = (l: Lifestyle) => l.kids === 'dont-want' || l.kids === 'have-and-done';
 
 /**
- * How far a search may loosen soft preferences when nobody fits all of them.
- * Never loosened: who each person wants to meet, the serious-relationship pledge, and deal-breakers.
+ * How far a search may loosen preferences when nobody fits all of them.
+ * Never loosened: who each person wants to meet and the serious-relationship pledge.
  */
 export interface Relax {
   ageYears: number; // widen the age range by this many years each side
   distanceFactor: number; // multiply the maximum distance (Infinity = any distance)
-  ignoreLooks: boolean; // ignore height and build preferences
 }
 
-const STRICT: Relax = { ageYears: 0, distanceFactor: 1, ignoreLooks: false };
+const STRICT: Relax = { ageYears: 0, distanceFactor: 1 };
 
-/** Deal-breakers the seeker set. Always enforced. */
-function passesDealBreakers(seeker: Profile, candidate: Profile): boolean {
-  const p = seeker.preferences;
-  if (p.dealBreakers.smoking && smokes(candidate.lifestyle)) return false;
-  if (p.dealBreakers.kidsMismatch) {
-    const a = seeker.lifestyle;
-    const b = candidate.lifestyle;
-    if ((wantsKids(a) && noKids(b)) || (noKids(a) && wantsKids(b))) return false;
-  }
-  if (p.dealBreakers.religionMismatch && seeker.lifestyle.religion !== candidate.lifestyle.religion) return false;
-  return true;
-}
-
-/** Does `candidate` meet what `seeker` asked for? (one direction) */
+/**
+ * Does `candidate` fit what `seeker` asked for? (one direction) Members only choose who they'd
+ * like to meet, an age range and how far they'd travel. Everything else (interests, lifestyle,
+ * faith, kids, looks) isn't a filter: it's what the AI reads to judge who they'd get along with.
+ */
 function meetsRequirementsOf(seeker: Profile, candidate: Profile, today: Date, relax: Relax = STRICT): boolean {
   const p = seeker.preferences;
   if (candidate.gender !== p.seeking) return false;
-  if (!passesDealBreakers(seeker, candidate)) return false;
 
   const age = ageOn(candidate.birthdate, today);
-  if (age < 18) return false;
-  if (age < p.minAge - relax.ageYears || age > p.maxAge + relax.ageYears) return false;
+  if (age < 18 || age < p.minAge - relax.ageYears || age > p.maxAge + relax.ageYears) return false;
 
-  if (distanceKm(seeker.location, candidate.location) > p.maxDistanceKm * relax.distanceFactor) return false;
-
-  if (!relax.ignoreLooks) {
-    const h = candidate.looks.heightCm;
-    if (h < p.minHeightCm || h > p.maxHeightCm) return false;
-    if (p.bodyTypes.length > 0 && !p.bodyTypes.includes(candidate.looks.bodyType)) return false;
-  }
-  return true;
+  return distanceKm(seeker.location, candidate.location) <= p.maxDistanceKm * relax.distanceFactor;
 }
 
 /** Is the candidate within the seeker's age range, stretched by at most MAX_AGE_STRETCH? Never under 18. */
@@ -132,7 +112,7 @@ function proximityScore(a: Profile, b: Profile): number {
   return Math.max(0, 1 - distanceKm(a.location, b.location) / Math.max(1, limit));
 }
 
-/** 0..1 — how near each person is to the middle of the other's preferred age range. */
+/** 0..1 — how near each person is to the middle of the other's age range. */
 function ageFitScore(a: Profile, b: Profile, today: Date): number {
   const fit = (seeker: Profile, other: Profile) => {
     const { minAge, maxAge } = seeker.preferences;
@@ -176,24 +156,24 @@ export function rankCandidates(
 
 /**
  * Search tiers, tried in order until someone is found. Each tier keeps the basics
- * (each wants the other's gender, both took the pledge, my deal-breakers hold), and my age
+ * (each wants the other's gender, both took the pledge), and my age
  * range stretches by at most MAX_AGE_STRETCH (3) years either side, never below 18. Their age range
- * stretches by at most 5 years. Distance, height and build loosen more.
+ * stretches by at most 5 years. Distance loosens more.
  */
 /** The most a member's own age range is ever stretched, either side, when nobody fits it. */
 export const MAX_AGE_STRETCH = 3;
 
-const LOOSE_THEIRS: Relax = { ageYears: 5, distanceFactor: Infinity, ignoreLooks: true };
+const LOOSE_THEIRS: Relax = { ageYears: 5, distanceFactor: Infinity };
 const TIERS: { mine: Relax; theirs: Relax }[] = [
   { mine: STRICT, theirs: STRICT }, // fits both ways
-  { mine: STRICT, theirs: { ageYears: 3, distanceFactor: 3, ignoreLooks: true } }, // fits me; roughly fits them
-  // Then loosen distance, height and build, trying my exact ages before stretching them a little.
-  { mine: { ageYears: 0, distanceFactor: 2, ignoreLooks: true }, theirs: LOOSE_THEIRS },
-  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: 2, ignoreLooks: true }, theirs: LOOSE_THEIRS },
-  { mine: { ageYears: 0, distanceFactor: 5, ignoreLooks: true }, theirs: LOOSE_THEIRS },
-  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: 5, ignoreLooks: true }, theirs: LOOSE_THEIRS },
-  { mine: { ageYears: 0, distanceFactor: Infinity, ignoreLooks: true }, theirs: LOOSE_THEIRS },
-  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: Infinity, ignoreLooks: true }, theirs: LOOSE_THEIRS },
+  { mine: STRICT, theirs: { ageYears: 3, distanceFactor: 3 } }, // fits me; roughly fits them
+  // Then loosen distance, trying my exact ages before stretching them a little.
+  { mine: { ageYears: 0, distanceFactor: 2 }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: 2 }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: 0, distanceFactor: 5 }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: 5 }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: 0, distanceFactor: Infinity }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: Infinity }, theirs: LOOSE_THEIRS },
 ];
 
 export interface DailyPick extends RankedCandidate {
@@ -207,18 +187,22 @@ export type RatingLookup = (id: string) => Rating | undefined;
 /** Points of ranking lost per rating point apart: 100 Elo apart costs 4 compatibility points. */
 const GAP_PENALTY = 1 / 25;
 
+/** How many people the AI gets to choose between. */
+export const SHORTLIST_SIZE = 6;
+
 /**
- * Today's match: the best mutual fit, or failing that the closest compatible person.
- * Within each step of loosening preferences, people with a similar hidden rating
- * come first (tight window, then wider, then anyone), like pairing chess players by rating.
+ * The people today's match could be: the best few from the first search step that finds anyone.
+ * Steps loosen distance when nobody fits, and stretch the age range by 3 years at most.
+ * Within a step, people with a similar hidden rating come first (like pairing chess players).
  */
-export function findDailyMatch(
+export function findCandidates(
   me: Profile,
   pool: Profile[],
   exclude: Iterable<string> = [],
   today: Date = new Date(),
   ratingOf: RatingLookup = () => undefined,
-): DailyPick | null {
+  size: number = SHORTLIST_SIZE,
+): { candidates: RankedCandidate[]; relaxed: boolean } {
   const seen = new Set(exclude);
   const eligible = pool.filter(
     (c) => c.id !== me.id && !seen.has(c.id) && me.seriousCommitment && c.seriousCommitment && c.preferences.seeking === me.gender,
@@ -228,18 +212,14 @@ export function findDailyMatch(
   const gap = (c: Profile) => Math.abs((ratingOf(c.id)?.elo ?? DEFAULT_ELO) - myElo);
 
   for (const [i, tier] of TIERS.entries()) {
-    const fits = eligible.filter(
-      (c) =>
-        meetsRequirementsOf(me, c, today, tier.mine) &&
-        meetsRequirementsOf(c, me, today, tier.theirs),
-    );
+    const fits = eligible.filter((c) => meetsRequirementsOf(me, c, today, tier.mine) && meetsRequirementsOf(c, me, today, tier.theirs));
     if (fits.length === 0) continue;
 
     for (const step of [0, 1, 2]) {
       const window = ratingWindow(step, mine?.games ?? 0);
       const inWindow = fits.filter((c) => gap(c) <= window);
       if (inWindow.length === 0) continue;
-      // Strict tiers rank by compatibility less the rating gap; looser tiers favour whoever is nearest.
+      // Strict steps rank by compatibility less the rating gap; looser steps favour whoever is nearest.
       const ranked = inWindow
         .map((profile) => ({ profile, score: compatibility(me, profile, today) }))
         .sort((x, y) =>
@@ -249,8 +229,20 @@ export function findDailyMatch(
             : distanceKm(me.location, x.profile.location) - distanceKm(me.location, y.profile.location) ||
               gap(x.profile) - gap(y.profile),
         );
-      return { ...ranked[0], relaxed: i > 0 };
+      return { candidates: ranked.slice(0, size), relaxed: i > 0 };
     }
   }
-  return null;
+  return { candidates: [], relaxed: false };
+}
+
+/** Today's match without the AI: the top of the shortlist. */
+export function findDailyMatch(
+  me: Profile,
+  pool: Profile[],
+  exclude: Iterable<string> = [],
+  today: Date = new Date(),
+  ratingOf: RatingLookup = () => undefined,
+): DailyPick | null {
+  const { candidates, relaxed } = findCandidates(me, pool, exclude, today, ratingOf, 1);
+  return candidates[0] ? { ...candidates[0], relaxed } : null;
 }

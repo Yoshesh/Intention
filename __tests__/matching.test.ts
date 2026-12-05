@@ -20,8 +20,7 @@ function person(id: string, over: Partial<Profile> = {}): Profile {
     },
     looks: { heightCm: 168, bodyType: 'athletic' },
     preferences: {
-      seeking: 'man', minAge: 27, maxAge: 38, maxDistanceKm: 50, minHeightCm: 150, maxHeightCm: 210, bodyTypes: [],
-      dealBreakers: { smoking: false, kidsMismatch: false, religionMismatch: false },
+      seeking: 'man', minAge: 27, maxAge: 38, maxDistanceKm: 50,
     },
     seriousCommitment: true,
     ...over,
@@ -62,18 +61,12 @@ describe('isMutualFit', () => {
   it('respects distance', () => {
     expect(isMutualFit(me, man('f', { location: { city: 'Montreal', latitude: 45.5, longitude: -73.57 } }), TODAY)).toBe(false);
   });
-  it('respects looks preferences', () => {
-    const picky = person('p', { preferences: { ...me.preferences, minHeightCm: 185, bodyTypes: ['muscular'] } });
-    expect(isMutualFit(picky, man('g'), TODAY)).toBe(false);
-    expect(isMutualFit(picky, man('h', { looks: { heightCm: 190, bodyType: 'muscular' } }), TODAY)).toBe(true);
-  });
-  it('enforces deal-breakers', () => {
-    const strict = person('s', { preferences: { ...me.preferences, dealBreakers: { smoking: true, kidsMismatch: true, religionMismatch: true } } });
+  it('never filters on looks or lifestyle', () => {
     const base = man('i').lifestyle;
-    expect(isMutualFit(strict, man('i', { lifestyle: { ...base, smoking: 'often' } }), TODAY)).toBe(false);
-    expect(isMutualFit(strict, man('j', { lifestyle: { ...base, kids: 'dont-want' } }), TODAY)).toBe(false);
-    expect(isMutualFit(strict, man('k', { lifestyle: { ...base, religion: 'Catholic' } }), TODAY)).toBe(false);
-    expect(isMutualFit(strict, man('l'), TODAY)).toBe(true);
+    expect(isMutualFit(me, man('short', { looks: { heightCm: 150, bodyType: 'slim' } }), TODAY)).toBe(true);
+    expect(isMutualFit(me, man('smk', { lifestyle: { ...base, smoking: 'often' } }), TODAY)).toBe(true);
+    expect(isMutualFit(me, man('kids', { lifestyle: { ...base, kids: 'dont-want' } }), TODAY)).toBe(true);
+    expect(isMutualFit(me, man('faith', { lifestyle: { ...base, religion: 'Catholic' } }), TODAY)).toBe(true);
   });
 });
 
@@ -199,12 +192,10 @@ describe('always a match when anyone compatible exists', () => {
     expect(findDailyMatch(young, [fiftyEight, twentyFour], [], TODAY)).toBeNull();
     expect(findDailyMatch(young, [fiftyEight, twentyFour, twentyThree], [], TODAY)?.profile.id).toBe('23');
   });
-  it('never relaxes gender, the pledge or deal-breakers', () => {
-    const strict = person('s', { preferences: { ...me.preferences, dealBreakers: { smoking: true, kidsMismatch: false, religionMismatch: false } } });
-    expect(findDailyMatch(strict, [person('w')], [], TODAY)).toBeNull(); // a woman, but strict seeks men
-    expect(findDailyMatch(strict, [man('np', { seriousCommitment: false })], [], TODAY)).toBeNull();
-    expect(findDailyMatch(strict, [man('smk', { lifestyle: { ...me.lifestyle, smoking: 'often' } })], [], TODAY)).toBeNull();
-    expect(findDailyMatch(strict, [man('x', { preferences: { ...me.preferences, seeking: 'man' } })], [], TODAY)).toBeNull(); // he seeks men
+  it('never relaxes gender or the pledge', () => {
+    expect(findDailyMatch(me, [person('w')], [], TODAY)).toBeNull(); // a woman, but I'm looking for men
+    expect(findDailyMatch(me, [man('np', { seriousCommitment: false })], [], TODAY)).toBeNull();
+    expect(findDailyMatch(me, [man('x', { preferences: { ...me.preferences, seeking: 'man' } })], [], TODAY)).toBeNull(); // he seeks men
   });
   it('never repeats someone already shown', () => {
     expect(findDailyMatch(me, [man('a')], ['a'], TODAY)).toBeNull();

@@ -1,6 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
-import { suggestedHeightRange } from '../lib/heights';
 import { ageOn } from '../lib/matching';
 import { MAX_INTERESTS, MIN_AGE, MIN_INTERESTS } from '../lib/options';
 import type { BodyType, Gender, Lifestyle, Location, Preferences, Profile } from '../lib/types';
@@ -24,8 +23,6 @@ export interface Draft {
   lifestyle: Partial<Lifestyle>;
   looks: { heightCm: number; bodyType: BodyType | null };
   preferences: Omit<Preferences, 'seeking'> & { seeking: Gender | null };
-  /** The member has set the "their height" range themselves, so we stop suggesting one. */
-  heightRangeChosen: boolean;
 }
 
 export const MIN_PHOTOS = 1;
@@ -69,27 +66,8 @@ export function blankDraft(): Draft {
       seeking: null,
       ...DEFAULT_AGE_RANGE,
       maxDistanceKm: 50,
-      minHeightCm: 150,
-      maxHeightCm: 200,
-      bodyTypes: [],
-      dealBreakers: { smoking: false, kidsMismatch: true, religionMismatch: false },
     },
-    heightRangeChosen: false,
   };
-}
-
-/** The old one-size-fits-all default, which profiles saved before height suggestions still carry. */
-const OLD_HEIGHT_DEFAULT = { minHeightCm: 150, maxHeightCm: 200 };
-
-/**
- * Starts "their height" around the average height of the people they're looking for, where they
- * live, unless the member has already chosen a range.
- */
-export function withSuggestedHeightRange(d: Draft): Draft {
-  if (d.heightRangeChosen || !d.preferences.seeking) return d;
-  const { minHeightCm, maxHeightCm } = suggestedHeightRange(d.preferences.seeking, d.location);
-  if (d.preferences.minHeightCm === minHeightCm && d.preferences.maxHeightCm === maxHeightCm) return d;
-  return { ...d, preferences: { ...d.preferences, minHeightCm, maxHeightCm } };
 }
 
 export function draftFromProfile(p: Profile): Draft {
@@ -102,9 +80,8 @@ export function draftFromProfile(p: Profile): Draft {
     verifyLater: false,
     lifestyle: { ...p.lifestyle },
     looks: { ...p.looks },
-    preferences: { ...p.preferences },
-    heightRangeChosen:
-      p.preferences.minHeightCm !== OLD_HEIGHT_DEFAULT.minHeightCm || p.preferences.maxHeightCm !== OLD_HEIGHT_DEFAULT.maxHeightCm,
+    // Only the preferences that still exist (older saves also carried height, build and deal-breakers).
+    preferences: { seeking: p.preferences.seeking, minAge: p.preferences.minAge, maxAge: p.preferences.maxAge, maxDistanceKm: p.preferences.maxDistanceKm },
   };
 }
 
@@ -140,9 +117,7 @@ export function validateStep(step: Step, d: Draft, today: Date = new Date()): st
     case 'lifestyle':
       return LIFESTYLE_KEYS.every((k) => d.lifestyle[k] !== undefined) ? null : 'Please answer every lifestyle question.';
     case 'looks':
-      if (!d.looks.bodyType) return 'Please choose your body type.';
-      if (d.preferences.minHeightCm > d.preferences.maxHeightCm) return 'Minimum height must be below maximum height.';
-      return null;
+      return d.looks.bodyType ? null : 'Please choose your body type.';
   }
 }
 

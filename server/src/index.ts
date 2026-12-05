@@ -11,6 +11,8 @@
  *   → { status: 'verified' | 'failed' | 'unavailable', reason? }
  * POST /profile/tips     { profile: {...}, photos: [{data, mediaType}] }
  *   → { summary, strengths[], tips[] }
+ * POST /match/pick       { me: PersonCard, candidates: PersonCard[] }   (2–8 candidates, words only)
+ *   → { id, why }                              the one the AI thinks the member will get along with best
  *
  * The phone app calls this so the API key never ships inside the app.
  */
@@ -20,6 +22,7 @@ import Anthropic from '@anthropic-ai/sdk';
 
 import { analyzePhoto } from './analyzePhoto.js';
 import { ALLOWED_TYPES, type AllowedType, type ImageInput } from './claude.js';
+import { pickMatch, type PersonCard } from './pickMatch.js';
 import { profileTips } from './profileTips.js';
 import type { ProfileForTips } from './tips.js';
 import { isChallengeId } from './verification.js';
@@ -81,6 +84,23 @@ function strings(x: unknown, max: number): string[] {
   return Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string').map((s) => s.slice(0, 200)).slice(0, max) : [];
 }
 
+function personCard(x: unknown, what: string): PersonCard {
+  const c = (x ?? {}) as Record<string, unknown>;
+  if (typeof c.id !== 'string' || typeof c.firstName !== 'string' || typeof c.age !== 'number') {
+    throw new BadInput(`${what} needs id, firstName and age.`);
+  }
+  return {
+    id: c.id.slice(0, 100),
+    firstName: c.firstName.slice(0, 60),
+    age: c.age,
+    city: typeof c.city === 'string' ? c.city.slice(0, 80) : '',
+    ...(typeof c.distanceKm === 'number' ? { distanceKm: Math.round(c.distanceKm) } : {}),
+    bio: typeof c.bio === 'string' ? c.bio.slice(0, 600) : '',
+    interests: strings(c.interests, 15),
+    lifestyle: strings(c.lifestyle, 10),
+  };
+}
+
 function profileInput(x: unknown): ProfileForTips {
   const p = (x ?? {}) as Record<string, unknown>;
   if (typeof p.firstName !== 'string' || typeof p.age !== 'number') throw new BadInput('profile needs firstName and age.');
@@ -104,6 +124,14 @@ const routes: Record<string, (body: Record<string, unknown>) => Promise<unknown>
   '/verify/selfie': async (b) => {
     if (!isChallengeId(b.challenge)) throw new BadInput('Unknown challenge.');
     return verifySelfie(image(b.selfie, 'selfie'), b.challenge, images(b.photos, 'photos', 1));
+  },
+  '/match/pick': async (b) => {
+    const me = personCard(b.me, 'me');
+    if (!Array.isArray(b.candidates) || b.candidates.length < 1 || b.candidates.length > 8) throw new BadInput('candidates must hold 1–8 people.');
+    const candidates = b.candidates.map((c, i) => personCard(c, `candidates[${i}]`));
+    const pick = await pickMatch(me, candidates);
+    if (!pick) throw new Unavailable();
+    return pick;
   },
   '/profile/tips': async (b) => {
     const tips = await profileTips(profileInput(b.profile), b.photos === undefined ? [] : images(b.photos, 'photos', 0));
