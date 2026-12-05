@@ -26,7 +26,7 @@ export default function PhotosStep() {
     const mediaType = asset.mimeType ?? 'image/jpeg';
     setBusy(true);
     try {
-      const check = await checkPhoto(asset.base64!, mediaType);
+      const check = await checkPhoto(asset.base64!, mediaType, draft.photos);
       if (!check.accepted) {
         setNotice(check.reason ?? "We couldn't use that photo. Try one where only you are in it and your face is clear.");
         return;

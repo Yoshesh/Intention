@@ -71,7 +71,7 @@ To build for the App Store and Google Play: `npx eas-cli@latest build --platform
 
 | Endpoint | What it does |
 |---|---|
-| `POST /photos/analyze` | Real photo of one adult, face visible, appropriate; returns a hidden looks score |
+| `POST /photos/analyze` | A real, personal photo of one person (not clearly a minor), face visible, appropriate, not already around the web, and the same person as the member's other photos; returns a hidden looks score |
 | `POST /verify/selfie` | Live selfie + gesture + matches the profile photos → `verified`, `failed` (with what to fix) or `unavailable` |
 | `POST /profile/tips` | Reads the bio, interests, lifestyle and photos and returns kind, specific tips for a more authentic profile |
 
@@ -94,6 +94,8 @@ Then start the app with `EXPO_PUBLIC_API_URL=http://<your computer's IP>:8787 np
 - The model defaults to `claude-opus-5-5`. Set `INTENTION_MODEL` to use another.
 - If the model declines, the API retries on a fallback model in the same call. If that also declines: the photo is accepted unscored, verification answers `unavailable` (the member can carry on and verify later from their profile), and tips fall back to the on-device ones.
 - The selfie is sent once for the check and never stored or shown.
+- **Reverse image search:** set `GOOGLE_VISION_API_KEY` (a Google Cloud key with the Cloud Vision API enabled) and every new photo is also looked up on the web with Vision's web detection. A photo found on 3 or more web pages (a celebrity, a model, a stock or press photo) is turned away; one or two matches are allowed, since people share their own photos on public profiles. Without the key, or if Google can't be reached, photos aren't searched. This sends members' photos to Google, so say so in the privacy policy. The preview link can't search the web: there, Claude only judges whether a photo looks professionally published (press, red carpet, stage, magazine, stock, watermarked).
+- **Same person:** each new photo is compared with up to 3 photos already on the profile, and turned away if it's clearly someone else. The first photo has nothing to compare with, so the live selfie check (which compares the selfie with every photo) is what proves the set is really the member.
 - For the web build, set `ALLOWED_ORIGINS`.
 
 ## Prototype status

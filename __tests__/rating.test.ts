@@ -81,7 +81,7 @@ describe('matching by similar rating', () => {
 });
 
 describe('photo verdicts', () => {
-  const ok = { real_photograph: true, single_person: true, face_clearly_visible: true, appears_minor: false, appropriate: true, looks_score: 6.27 };
+  const ok = { real_photograph: true, single_person: true, face_clearly_visible: true, appears_minor: false, appropriate: true, published_image: false, same_person_as_others: true, looks_score: 6.27 };
   it('accepts a good photo and keeps the score hidden-side', () => {
     expect(toResult(ok)).toEqual({ accepted: true, score: 6.3 });
   });

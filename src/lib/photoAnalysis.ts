@@ -9,8 +9,8 @@
  * it (as in the demo preview) photos are accepted and the rating starts at the default.
  */
 
-import { PHOTO_PROMPT, photoVerdict, type PhotoAnswer } from './aiPrompts';
-import { apiEnabled, post } from './api';
+import { photoPrompt, photoVerdict, type PhotoAnswer } from './aiPrompts';
+import { apiEnabled, imageFromDataUri, post } from './api';
 import { askClaude } from './claudeInPage';
 
 export interface PhotoCheck {
@@ -23,13 +23,22 @@ export interface PhotoCheck {
 
 export const photoAnalysisEnabled = apiEnabled;
 
-export async function checkPhoto(base64: string, mediaType: string): Promise<PhotoCheck> {
+/**
+ * Checks a new profile photo. `existing` are the member's other photos (data URIs), so the
+ * check can make sure every photo shows the same person.
+ */
+export async function checkPhoto(base64: string, mediaType: string, existing: string[] = []): Promise<PhotoCheck> {
+  const others = existing
+    .map(imageFromDataUri)
+    .filter((x): x is { data: string; mediaType: string } => !!x)
+    .slice(0, 3);
   if (!apiEnabled) {
     // Inside Claude (the web preview), ask Claude directly. Elsewhere with no server, accept unchecked.
-    const asked = await askClaude<PhotoAnswer>(PHOTO_PROMPT, [{ data: base64, mediaType }], 'default');
-    return asked.ok ? photoVerdict(asked.value) : { accepted: true, score: null };
+    // (No web search here: the reverse image search runs on the server only.)
+    const asked = await askClaude<PhotoAnswer>(photoPrompt(others.length), [{ data: base64, mediaType }, ...others], 'default');
+    return asked.ok ? photoVerdict(asked.value, others.length > 0) : { accepted: true, score: null };
   }
-  const body = await post<PhotoCheck>('/photos/analyze', { image: base64, mediaType });
+  const body = await post<PhotoCheck>('/photos/analyze', { image: base64, mediaType, others });
   // Analysis is best-effort: if the server is off or down, accept the photo unscored.
   // The selfie check still has to match it before the profile counts as verified.
   if (!body) return { accepted: true, score: null };
