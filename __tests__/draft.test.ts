@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { blankDraft, toProfile, validateStep, withSuggestedAgeRange, type Draft } from '../src/state/Draft';
+import { listToSeeking, seekingLabel, seekingToList } from '../src/lib/types';
 
 const TODAY = new Date(2026, 11, 4);
 
@@ -58,5 +59,16 @@ describe('age range suggestion', () => {
     const base = blankDraft();
     const d = withSuggestedAgeRange({ ...base, birthdate: '1971-01-01', preferences: { ...base.preferences, minAge: 40, maxAge: 50 } }, TODAY);
     expect(d.preferences.minAge).toBe(40);
+  });
+});
+
+describe('seeking both', () => {
+  it('turns chips into a Seeking value and back', () => {
+    expect(listToSeeking([])).toBeNull();
+    expect(listToSeeking(['woman'])).toBe('woman');
+    expect(listToSeeking(['man', 'woman'])).toBe('both');
+    expect(seekingToList('both')).toEqual(['man', 'woman']);
+    expect(seekingToList(null)).toEqual([]);
+    expect(seekingLabel('both')).toBe('men and women');
   });
 });

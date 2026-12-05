@@ -51,6 +51,17 @@ describe('isMutualFit', () => {
   it('requires both sides to be seeking each other', () => {
     expect(isMutualFit(me, person('b'), TODAY)).toBe(false);
   });
+  it('lets someone open to both meet men and women', () => {
+    const both = person('both', { preferences: { ...me.preferences, seeking: 'both' } });
+    const womanSeekingWomen = person('w', { preferences: { ...me.preferences, seeking: 'woman' } });
+    expect(isMutualFit(both, man('m'), TODAY)).toBe(true);
+    expect(isMutualFit(both, womanSeekingWomen, TODAY)).toBe(true);
+    // ...but only people who'd like to meet them back
+    expect(isMutualFit(both, person('wm'), TODAY)).toBe(false); // she seeks men
+  });
+  it('lets anyone meet someone open to both, if they want that gender', () => {
+    expect(isMutualFit(me, man('mb', { preferences: { seeking: 'both' } as Profile['preferences'] }), TODAY)).toBe(true);
+  });
   it('requires a serious commitment from both', () => {
     expect(isMutualFit(me, man('c', { seriousCommitment: false }), TODAY)).toBe(false);
   });

@@ -1,5 +1,5 @@
 import { DEFAULT_ELO, ratingWindow, type Rating } from './rating';
-import type { Lifestyle, Profile } from './types';
+import { seeks, type Lifestyle, type Profile } from './types';
 
 /** Age in whole years on the given date. */
 export function ageOn(birthdate: string, today: Date = new Date()): number {
@@ -46,7 +46,7 @@ const STRICT: Relax = { ageYears: 0, distanceFactor: 1 };
  */
 function meetsRequirementsOf(seeker: Profile, candidate: Profile, today: Date, relax: Relax = STRICT): boolean {
   const p = seeker.preferences;
-  if (candidate.gender !== p.seeking) return false;
+  if (!seeks(p.seeking, candidate.gender)) return false;
 
   const age = ageOn(candidate.birthdate, today);
   if (age < 18 || age < p.minAge - relax.ageYears || age > p.maxAge + relax.ageYears) return false;
@@ -205,7 +205,7 @@ export function findCandidates(
 ): { candidates: RankedCandidate[]; relaxed: boolean } {
   const seen = new Set(exclude);
   const eligible = pool.filter(
-    (c) => c.id !== me.id && !seen.has(c.id) && me.seriousCommitment && c.seriousCommitment && c.preferences.seeking === me.gender,
+    (c) => c.id !== me.id && !seen.has(c.id) && me.seriousCommitment && c.seriousCommitment && seeks(c.preferences.seeking, me.gender),
   );
   const mine = ratingOf(me.id);
   const myElo = mine?.elo ?? DEFAULT_ELO;

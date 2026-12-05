@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { ageOn } from '../lib/matching';
 import { MAX_INTERESTS, MIN_AGE, MIN_INTERESTS } from '../lib/options';
-import type { BodyType, Gender, Lifestyle, Location, Preferences, Profile } from '../lib/types';
+import type { BodyType, Gender, Lifestyle, Location, Preferences, Profile, Seeking } from '../lib/types';
 
 export interface Draft {
   firstName: string;
@@ -22,7 +22,7 @@ export interface Draft {
   interests: string[];
   lifestyle: Partial<Lifestyle>;
   looks: { heightCm: number; bodyType: BodyType | null };
-  preferences: Omit<Preferences, 'seeking'> & { seeking: Gender | null };
+  preferences: Omit<Preferences, 'seeking'> & { seeking: Seeking | null };
 }
 
 export const MIN_PHOTOS = 1;

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { StepScaffold } from '../../components/StepScaffold';
-import { ChipGroup, Field, Section, Toggle, styles as ui } from '../../components/ui';
+import { ChipGroup, Field, MultiChipGroup, Section, Toggle, styles as ui } from '../../components/ui';
+import { listToSeeking, seekingToList } from '../../lib/types';
 import { useDraft } from '../../state/Draft';
 import { colors, radius, space, type } from '../../theme';
 
@@ -49,11 +50,11 @@ export default function About() {
         <ChipGroup options={GENDERS} value={draft.gender} onChange={(gender) => update({ gender })} />
       </Section>
 
-      <Section label="I'd like to meet">
-        <ChipGroup
+      <Section label="I'd like to meet" hint="Pick one or both.">
+        <MultiChipGroup
           options={SEEKING}
-          value={draft.preferences.seeking}
-          onChange={(seeking) => update((d) => ({ preferences: { ...d.preferences, seeking } }))}
+          value={seekingToList(draft.preferences.seeking)}
+          onChange={(list) => update((d) => ({ preferences: { ...d.preferences, seeking: listToSeeking(list) } }))}
         />
       </Section>
 

@@ -34,10 +34,12 @@ export interface Looks {
   bodyType: BodyType;
 }
 
-/** Who the person is looking for. */
+/** Who the person would like to meet: men, women, or both. */
+export type Seeking = Gender | 'both';
+
 /** All a member chooses about who they meet. Everything else is for the AI matchmaker to weigh. */
 export interface Preferences {
-  seeking: Gender;
+  seeking: Seeking;
   minAge: number;
   maxAge: number;
   maxDistanceKm: number;
@@ -88,4 +90,25 @@ export interface DailyMatchState {
   /** People the member turned down. Hidden from the Matches tab for good. */
   passed?: string[];
   conversations: Record<string, ChatMessage[]>;
+}
+
+/** Whether someone looking for `seeking` would like to meet a person of `gender`. */
+export function seeks(seeking: Seeking, gender: Gender): boolean {
+  return seeking === 'both' || seeking === gender;
+}
+
+/** The genders behind a Seeking value, for showing it as chips. */
+export function seekingToList(seeking: Seeking | null): Gender[] {
+  return seeking === 'both' ? ['man', 'woman'] : seeking ? [seeking] : [];
+}
+
+/** Chips back to a Seeking value: none picked is null, both picked is 'both'. */
+export function listToSeeking(list: Gender[]): Seeking | null {
+  if (list.length === 0) return null;
+  return list.length > 1 ? 'both' : list[0];
+}
+
+/** "men", "women" or "men and women". */
+export function seekingLabel(seeking: Seeking): string {
+  return seeking === 'both' ? 'men and women' : seeking === 'man' ? 'men' : 'women';
 }

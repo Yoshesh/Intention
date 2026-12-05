@@ -7,7 +7,7 @@
 import { BODY_TYPES, CITIES, DIETS, EXERCISE, FREQUENCIES, INTEREST_GROUPS, KIDS, RELIGIONS, SCHEDULES } from '../lib/options';
 import { seedRating, type Rating } from '../lib/rating';
 import { distanceKm } from '../lib/matching';
-import type { Gender, Location, Profile } from '../lib/types';
+import type { Gender, Location, Profile, Seeking } from '../lib/types';
 
 const WOMEN = ['Maya', 'Noa', 'Claire', 'Sofia', 'Leah', 'Hannah', 'Amira', 'Julia', 'Grace', 'Elena', 'Priya', 'Talia', 'Nora', 'Isabel', 'Rachel'];
 const MEN = ['Daniel', 'Ethan', 'Omar', 'Lucas', 'Noah', 'Adam', 'Marco', 'Ben', 'Samuel', 'Arjun', 'Jonah', 'Theo', 'David', 'Liam', 'Eli'];
@@ -44,7 +44,8 @@ function build(places: readonly Location[], seed: number, idPrefix: string): Pro
     for (let i = 0; i < 64; i++) {
       const gender: Gender = i % 2 === 0 ? 'woman' : 'man';
       // Every fourth pair seeks the same gender, so every combination has people to meet.
-      const seeking: Gender = i % 8 >= 6 ? gender : gender === 'woman' ? 'man' : 'woman';
+      // A few more are open to meeting both.
+      const seeking: Seeking = i % 8 >= 6 ? gender : i % 16 === 3 ? 'both' : gender === 'woman' ? 'man' : 'woman';
       // About one in five sample members is in their late teens or early twenties, so young members
       // have people their own age. (The birthday may not have come yet this year, so 19 can mean 18.)
       const age = rand() < 0.2 ? between(19, 23) : between(21, 62);
