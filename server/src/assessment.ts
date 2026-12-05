@@ -11,7 +11,11 @@ export const PhotoAssessment = z.object({
     .number()
     .int()
     .describe('How many people are clearly in the photo. 0 if there is nobody, such as a landscape, a campfire, food, a pet or an object.'),
-  face_clearly_visible: z.boolean().describe("The person's face is visible and recognisable (not hidden, heavily filtered, or tiny)."),
+  face_visible: z
+    .boolean()
+    .describe(
+      "The person's face can be seen, at least partly. A face that is small in a full-body or activity shot, turned to the side, or behind sunglasses or a hat still counts. False only if the face cannot be seen at all (from behind, fully covered, cropped out, or too far away to make out).",
+    ),
   appears_minor: z
     .boolean()
     .describe(
@@ -50,7 +54,8 @@ export interface PhotoResult {
 export const PUBLISHED_REASON =
   'This looks like a photo from the internet, not one of yours. Please use a personal photo of you that isn’t published online.';
 export const NOT_SAME_REASON = 'This looks like a different person from your other photos. Every photo on your profile has to be you.';
-export const NO_PERSON_REASON = 'We couldn’t see anyone in this photo. Please use a photo of you, with your face clearly visible.';
+export const NO_PERSON_REASON = 'We couldn’t see anyone in this photo. Please use a photo of you.';
+export const FIRST_PHOTO_FACE_REASON = 'For your first photo, use one where we can see your face. Full-body and activity shots are great after that.';
 export const DUPLICATE_REASON = 'You’ve already added this photo. Try a different one so your match sees more of you.';
 
 export function toResult(a: PhotoAssessment, hasOtherPhotos = false): PhotoResult {
@@ -68,9 +73,8 @@ export function toResult(a: PhotoAssessment, hasOtherPhotos = false): PhotoResul
   if (a.person_count > 1) {
     return { accepted: false, reason: 'Please use a photo of just you, without other people.', score: null };
   }
-  if (!a.face_clearly_visible) {
-    return { accepted: false, reason: 'Please use a photo where your face is clearly visible.', score: null };
-  }
+  // Only the first photo has to show their face; later ones can be full-body or activity shots.
+  if (!hasOtherPhotos && !a.face_visible) return { accepted: false, reason: FIRST_PHOTO_FACE_REASON, score: null };
   if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON, score: null };
   if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON, score: null };
   if (hasOtherPhotos && a.same_person_as_others === 'clearly_not') return { accepted: false, reason: NOT_SAME_REASON, score: null };

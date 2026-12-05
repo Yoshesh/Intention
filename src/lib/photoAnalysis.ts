@@ -1,7 +1,7 @@
 /**
  * Client for the photo-analysis server (see server/).
  *
- * The server checks each photo (a real photo of one adult, face clearly visible, appropriate)
+ * The server checks each photo (a real photo of one adult, face visible in the first photo, appropriate)
  * and returns a hidden 1–10 looks score used only to seed the member's hidden
  * match rating. The score is never shown in the app.
  *

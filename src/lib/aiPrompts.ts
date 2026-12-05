@@ -11,7 +11,7 @@ export interface PhotoAnswer {
   real_photograph: boolean;
   /** How many people are in the photo: 0 for a landscape, campfire, pet or object. */
   person_count: number;
-  face_clearly_visible: boolean;
+  face_visible: boolean;
   appears_minor: boolean;
   appropriate: boolean;
   /** A press, red-carpet, stage, magazine, promotional or stock image, or one with a watermark or credit. */
@@ -36,7 +36,7 @@ Check the FIRST image:
 - person_count (a number): how many people are clearly in the photo. 0 if there is nobody, such as a landscape, a campfire, food, a pet or an object.
 
 Then answer true or false:
-- face_clearly_visible: their face is visible and recognisable (not hidden, heavily filtered, or tiny).
+- face_visible: their face can be seen, at least partly. A face that is small in a full-body or activity shot, turned to the side, or behind sunglasses or a hat still counts. False only if the face can't be seen at all (from behind, fully covered, cropped out, or too far away to make out).
 - appears_minor: true only if the person ${MINOR}
 - appropriate: no nudity, sexual content, violence or hateful symbols.
 - published_image: true if it looks like a picture from the internet rather than the member's own photo: a press or news photo, red carpet or event backdrop, on stage or at a podium, a TV, podcast or interview set, a magazine cover or editorial shoot, an advertisement, promotional or stock photo, a heavily retouched professional portrait, a meme or image with text overlaid, a screenshot of a social media post, or anything with a watermark, logo or photo credit. Everyday photos, including nice ones taken by friends or on holiday, are false. Judge the photo itself; do not try to work out who the person is.
@@ -53,7 +53,7 @@ Then answer true or false:
 
 Also give looks_score, 1 to 10, for how appealing the photo is likely to be to a typical dating-app viewer (5.5 is average). It is never shown to anyone; it only sets a starting point for matching. Base it only on grooming, styling, expression, posture, photo quality, lighting and framing. Never let race, ethnicity, skin tone, national origin, religion or religious dress, disability, or body size affect it.
 
-Reply with only JSON like {"real_photograph": true, "person_count": 1, "face_clearly_visible": true, "appears_minor": false, "appropriate": true, "published_image": false, "same_person_as_others": "yes", "duplicate_of_other": false, "looks_score": 6.0}`;
+Reply with only JSON like {"real_photograph": true, "person_count": 1, "face_visible": true, "appears_minor": false, "appropriate": true, "published_image": false, "same_person_as_others": "yes", "duplicate_of_other": false, "looks_score": 6.0}`;
 }
 
 /** Shared with the server prompt so both describe a minor the same way. */
@@ -68,21 +68,22 @@ const clearlyNot = (v: unknown) => typeof v === 'string' && /^\s*clearly[_ ]not\
 export const PUBLISHED_REASON =
   'This looks like a photo from the internet, not one of yours. Please use a personal photo of you that isn’t published online.';
 export const NOT_SAME_REASON = 'This looks like a different person from your other photos. Every photo on your profile has to be you.';
-export const NO_PERSON_REASON = 'We couldn’t see anyone in this photo. Please use a photo of you, with your face clearly visible.';
+export const NO_PERSON_REASON = 'We couldn’t see anyone in this photo. Please use a photo of you.';
+export const FIRST_PHOTO_FACE_REASON = 'For your first photo, use one where we can see your face. Full-body and activity shots are great after that.';
 export const DUPLICATE_REASON = 'You’ve already added this photo. Try a different one so your match sees more of you.';
 
-/** A count from Claude's JSON; when it's missing, a clearly visible face means one person. */
-function countOf(v: unknown, faceVisible: boolean): number {
+/** A count from Claude's JSON; when it's missing, assume one person rather than turn a photo away. */
+function countOf(v: unknown): number {
   const n = typeof v === 'string' ? Number(v.trim()) : v;
-  return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : faceVisible ? 1 : 0;
+  return typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.round(n)) : 1;
 }
 
 /** Same rules as the server's toResult. */
 export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false): { accepted: boolean; reason?: string; score: number | null } {
   const a = {
     real_photograph: yes(raw?.real_photograph),
-    person_count: countOf(raw?.person_count, yes(raw?.face_clearly_visible)),
-    face_clearly_visible: yes(raw?.face_clearly_visible),
+    person_count: countOf(raw?.person_count),
+    face_visible: yes(raw?.face_visible),
     // Only a clear "looks under 18" turns a photo away; members already confirmed they're 18+ at sign-up.
     appears_minor: yes(raw?.appears_minor),
     appropriate: yes(raw?.appropriate),
@@ -99,7 +100,8 @@ export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false): { accept
   if (a.appears_minor) return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
   if (!a.appropriate) return { accepted: false, reason: 'This photo isn’t suitable for a profile. Please choose another.', score: null };
   if (a.person_count > 1) return { accepted: false, reason: 'Please use a photo of just you, without other people.', score: null };
-  if (!a.face_clearly_visible) return { accepted: false, reason: 'Please use a photo where your face is clearly visible.', score: null };
+  // Only the first photo has to show their face; later ones can be full-body or activity shots.
+  if (!hasOtherPhotos && !a.face_visible) return { accepted: false, reason: FIRST_PHOTO_FACE_REASON, score: null };
   if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON, score: null };
   if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON, score: null };
   if (hasOtherPhotos && a.same_person_as_others === 'clearly_not') return { accepted: false, reason: NOT_SAME_REASON, score: null };

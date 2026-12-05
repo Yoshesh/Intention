@@ -83,7 +83,7 @@ export default function PhotosStep() {
         </Text>
       ) : null}
       <Text style={[type.small, { marginTop: space.xl }]}>
-        Real, recent photos of just you, with your face clearly visible. Drawings, AI images, group shots and photos of anyone else can't be used. Next, a quick selfie confirms they're you.
+        Real, recent photos of just you. Start with one that shows your face; after that, full-body and doing-something shots are great too. Drawings, AI images, group shots and photos of anyone else can't be used. Next, a quick selfie confirms they're you.
       </Text>
     </StepScaffold>
   );
