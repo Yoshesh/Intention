@@ -65,8 +65,10 @@ export interface Profile {
   verified?: boolean;
 }
 
+/** How someone signs in: with an email address, a phone number, or (in principle) both. */
 export interface Account {
-  email: string;
+  email?: string;
+  phone?: string;
   createdAt: string;
 }
 

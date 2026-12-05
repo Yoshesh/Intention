@@ -27,7 +27,8 @@ interface AppState extends Omit<Persisted, 'ratings'> {
   currentMatch: Profile | null;
   /** True while the AI matchmaker is choosing today's match. */
   choosing: boolean;
-  signIn(email: string): Promise<void>;
+  /** Signs in with an email address or a phone number, already checked and normalized. */
+  signIn(login: { email: string } | { phone: string }): Promise<void>;
   /** Demo only: sign in as the built-in sample member. */
   signInAsSample(): void;
   signOut(): Promise<void>;
@@ -124,9 +125,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       pool,
       currentMatch,
       choosing,
-      // TODO(backend): replace with real authentication (e.g. Sign in with Apple / Google / email OTP).
-      async signIn(email) {
-        setState((s) => ({ ...s, account: { email: email.trim().toLowerCase(), createdAt: new Date().toISOString() } }));
+      // TODO(backend): replace with real authentication (e.g. Sign in with Apple / Google, an email link,
+      // or a one-time code by SMS for phone numbers).
+      async signIn(login) {
+        setState((s) => ({ ...s, account: { ...login, createdAt: new Date().toISOString() } }));
       },
       signInAsSample() {
         const { email, profile } = sampleMember();

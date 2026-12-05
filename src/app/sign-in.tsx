@@ -5,25 +5,38 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Portrait } from '../components/Portrait';
 import { Button, Field, Screen } from '../components/ui';
 import { DEMO_MODE } from '../data/demoPool';
+import { normalizeEmail, normalizePhone } from '../lib/contact';
 import { useAppState } from '../state/AppState';
 import { blankDraft, useDraft } from '../state/Draft';
-import { colors, fonts, space, type } from '../theme';
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { colors, fonts, radius, space, type } from '../theme';
 
 export default function SignIn() {
   const { signIn, profile, signInAsSample } = useAppState();
   const { reset } = useDraft();
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-up');
+  const [method, setMethod] = useState<'email' | 'phone'>('email');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
-    if (!EMAIL.test(email.trim())) return setError("That email doesn't look quite right.");
+    const login =
+      method === 'email'
+        ? (() => {
+            const e = normalizeEmail(email);
+            return e ? { email: e } : null;
+          })()
+        : (() => {
+            const p = normalizePhone(phone);
+            return p ? { phone: p } : null;
+          })();
+    if (!login) {
+      return setError(method === 'email' ? "That email doesn't look quite right." : "That phone number doesn't look quite right. Include your country code, like +1.");
+    }
     if (password.length < 8) return setError('Your password needs at least 8 characters.');
     setError(null);
-    await signIn(email);
+    await signIn(login);
     if (profile) {
       router.replace('/matches');
     } else {
@@ -48,16 +61,45 @@ export default function SignIn() {
         </Text>
       </View>
 
-      <Field
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-        textContentType="emailAddress"
-        placeholder="you@example.com"
-      />
+      <View style={s.switch} accessibilityRole="tablist">
+        {(['email', 'phone'] as const).map((m) => (
+          <Pressable
+            key={m}
+            onPress={() => {
+              setMethod(m);
+              setError(null);
+            }}
+            style={[s.switchOption, method === m && s.switchOn]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: method === m }}
+          >
+            <Text style={[s.switchText, method === m && s.switchTextOn]}>{m === 'email' ? 'Email' : 'Phone'}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      {method === 'email' ? (
+        <Field
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          placeholder="you@example.com"
+        />
+      ) : (
+        <Field
+          label="Phone number"
+          value={phone}
+          onChangeText={setPhone}
+          autoComplete="tel"
+          keyboardType="phone-pad"
+          textContentType="telephoneNumber"
+          placeholder="+1 416 555 0123"
+        />
+      )}
       <Field
         label="Password"
         value={password}
@@ -117,5 +159,10 @@ const s = StyleSheet.create({
   wordmark: { fontFamily: fonts.display, fontSize: 40, lineHeight: 48, color: colors.gold, letterSpacing: 7 },
   rule: { width: 72, height: 1, backgroundColor: colors.gold, marginTop: space.sm, marginBottom: space.xs },
   tagline: { ...type.title, fontSize: 26, lineHeight: 33, marginTop: space.sm },
+  switch: { flexDirection: 'row', padding: 3, gap: 3, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginBottom: space.xl },
+  switchOption: { flex: 1, minHeight: 40, borderRadius: radius.md - 3, alignItems: 'center', justifyContent: 'center' },
+  switchOn: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.goldLine },
+  switchText: { fontFamily: fonts.sansBold, fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', color: colors.faint },
+  switchTextOn: { color: colors.gold },
   error: { ...type.small, color: colors.danger, marginTop: -space.sm, marginBottom: space.md },
 });
