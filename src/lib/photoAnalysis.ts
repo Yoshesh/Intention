@@ -9,7 +9,7 @@
  * it (as in the demo preview) photos are accepted and the rating starts at the default.
  */
 
-import { photoPrompt, photoVerdict, type PhotoAnswer } from './aiPrompts';
+import { DUPLICATE_REASON, photoPrompt, photoVerdict, type PhotoAnswer } from './aiPrompts';
 import { apiEnabled, imageFromDataUri, post } from './api';
 import { askClaude } from './claudeInPage';
 
@@ -28,6 +28,8 @@ export const photoAnalysisEnabled = apiEnabled;
  * check can make sure every photo shows the same person.
  */
 export async function checkPhoto(base64: string, mediaType: string, existing: string[] = []): Promise<PhotoCheck> {
+  // The very same file twice: no need to ask anyone.
+  if (existing.some((uri) => imageFromDataUri(uri)?.data === base64)) return { accepted: false, reason: DUPLICATE_REASON, score: null };
   const others = existing
     .map(imageFromDataUri)
     .filter((x): x is { data: string; mediaType: string } => !!x)

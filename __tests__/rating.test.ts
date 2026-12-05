@@ -81,7 +81,7 @@ describe('matching by similar rating', () => {
 });
 
 describe('photo verdicts', () => {
-  const ok = { real_photograph: true, single_person: true, face_clearly_visible: true, appears_minor: false, appropriate: true, published_image: false, same_person_as_others: true, looks_score: 6.27 };
+  const ok = { real_photograph: true, person_count: 1, face_clearly_visible: true, appears_minor: false, appropriate: true, published_image: false, same_person_as_others: true, duplicate_of_other: false, looks_score: 6.27 };
   it('accepts a good photo and keeps the score hidden-side', () => {
     expect(toResult(ok)).toEqual({ accepted: true, score: 6.3 });
   });
@@ -90,7 +90,7 @@ describe('photo verdicts', () => {
   });
   it('rejects minors, group photos, no face, inappropriate', () => {
     expect(toResult({ ...ok, appears_minor: true })).toMatchObject({ accepted: false, score: null });
-    expect(toResult({ ...ok, single_person: false }).accepted).toBe(false);
+    expect(toResult({ ...ok, person_count: 2 }).accepted).toBe(false);
     expect(toResult({ ...ok, face_clearly_visible: false }).accepted).toBe(false);
     expect(toResult({ ...ok, appropriate: false }).accepted).toBe(false);
   });

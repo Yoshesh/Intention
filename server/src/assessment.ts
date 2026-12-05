@@ -5,9 +5,12 @@ export const PhotoAssessment = z.object({
   real_photograph: z
     .boolean()
     .describe(
-      'A genuine camera photo of a real, ordinary person. False for drawings, cartoons, avatars, AI-generated or heavily edited images, screenshots, memes, and photos of a celebrity, poster, magazine or another screen.',
+      'A genuine camera photo. False for drawings, cartoons, avatars, AI-generated or heavily edited images, screenshots, memes, and photos of a poster, magazine or another screen.',
     ),
-  single_person: z.boolean().describe('Exactly one person is the clear subject of the photo.'),
+  person_count: z
+    .number()
+    .int()
+    .describe('How many people are clearly in the photo. 0 if there is nobody, such as a landscape, a campfire, food, a pet or an object.'),
   face_clearly_visible: z.boolean().describe("The person's face is visible and recognisable (not hidden, heavily filtered, or tiny)."),
   appears_minor: z
     .boolean()
@@ -24,6 +27,11 @@ export const PhotoAssessment = z.object({
     .boolean()
     .describe(
       'True if the first image shows the same person as the other images (hair, glasses, makeup, weight, lighting, angle or a few years of age may differ). False only if it is clearly someone else. True when there are no other images. Compare the images with each other; do not try to work out who anyone is.',
+    ),
+  duplicate_of_other: z
+    .boolean()
+    .describe(
+      'True if the first image is the same photo as one of the other images: the same shot, even if cropped, resized, rotated, mirrored, filtered or re-saved. A different photo from the same day, place or pose is not a duplicate. False when there are no other images.',
     ),
   looks_score: z
     .number()
@@ -42,25 +50,29 @@ export interface PhotoResult {
 export const PUBLISHED_REASON =
   'This looks like a photo from the internet, not one of yours. Please use a personal photo of you that isn’t published online.';
 export const NOT_SAME_REASON = 'This looks like a different person from your other photos. Every photo on your profile has to be you.';
+export const NO_PERSON_REASON = 'We couldn’t see anyone in this photo. Please use a photo of you, with your face clearly visible.';
+export const DUPLICATE_REASON = 'You’ve already added this photo. Try a different one so your match sees more of you.';
 
 export function toResult(a: PhotoAssessment, hasOtherPhotos = false): PhotoResult {
   const score = Math.round(Math.min(10, Math.max(1, a.looks_score)) * 10) / 10;
   if (!a.real_photograph) {
     return { accepted: false, reason: 'This doesn’t look like a real photo of you. Please use a genuine, recent photo — no drawings, AI images or pictures of someone else.', score: null };
   }
+  if (a.person_count === 0) return { accepted: false, reason: NO_PERSON_REASON, score: null };
   if (a.appears_minor) {
     return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
   }
   if (!a.appropriate) {
     return { accepted: false, reason: 'This photo isn’t suitable for a profile. Please choose another.', score: null };
   }
-  if (!a.single_person) {
+  if (a.person_count > 1) {
     return { accepted: false, reason: 'Please use a photo of just you, without other people.', score: null };
   }
   if (!a.face_clearly_visible) {
     return { accepted: false, reason: 'Please use a photo where your face is clearly visible.', score: null };
   }
   if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON, score: null };
+  if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON, score: null };
   if (hasOtherPhotos && !a.same_person_as_others) return { accepted: false, reason: NOT_SAME_REASON, score: null };
   return { accepted: true, score };
 }

@@ -1,5 +1,5 @@
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { PhotoAssessment, PUBLISHED_REASON, toResult, type PhotoResult } from './assessment.js';
+import { DUPLICATE_REASON, PhotoAssessment, PUBLISHED_REASON, toResult, type PhotoResult } from './assessment.js';
 import { client, imageBlock, MODEL, type ImageInput } from './claude.js';
 import { findOnWeb, isFoundOnline } from './webSearch.js';
 
@@ -7,7 +7,7 @@ const SYSTEM = `You review photos uploaded to Intention, a dating app for people
 
 The first image is a photo the member wants to add. Any further images are photos already on their profile.
 
-First check that the first image can be used as a profile photo: a genuine photograph of a real person (not a drawing, AI-generated image, screenshot, or a picture of a celebrity or of another screen), exactly one person, face clearly visible, not someone who clearly looks under 18, appropriate, a personal photo rather than a published one (press, red carpet, stage, magazine, promotional, stock, watermarked), and the same person as their other photos. Members have already confirmed they are 18 or older, so young-looking adults are fine. Never try to work out who anyone is; only compare the images with each other.
+First check that the first image can be used as a profile photo: a genuine photograph of a real person (not a drawing, AI-generated image, screenshot, or a picture of a celebrity or of another screen), exactly one person, face clearly visible, not someone who clearly looks under 18, appropriate, a personal photo rather than a published one (press, red carpet, stage, magazine, promotional, stock, watermarked), the same person as their other photos, and not simply a copy of one of them (cropped, filtered or flipped). Members have already confirmed they are 18 or older, so young-looking adults are fine. Never try to work out who anyone is; only compare the images with each other.
 
 Then give a looks score from 1 to 10 for how appealing the photo is likely to be to a typical dating-app viewer. The score is never shown to anyone; it only sets a starting point for matching people with similar scores, and it is quickly replaced by how real conversations go. 5.5 is average; use the full range.
 
@@ -48,6 +48,9 @@ export async function analyzePhoto(photo: ImageInput, others: ImageInput[] = [])
       ],
     }),
   ]);
+
+  // The very same file as one already on the profile.
+  if (others.some((o) => o.data === photo.data)) return { accepted: false, reason: DUPLICATE_REASON, score: null };
 
   // Already all over the web: not their own photo, whatever else is true.
   if (web && isFoundOnline(web)) return { accepted: false, reason: PUBLISHED_REASON, score: null };
