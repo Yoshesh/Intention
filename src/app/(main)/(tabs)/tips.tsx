@@ -130,8 +130,8 @@ export default function TipsScreen() {
 
 const s = StyleSheet.create({
   loading: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
-  summary: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, borderLeftWidth: 2, borderLeftColor: colors.gold },
-  strengths: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, borderLeftWidth: 2, borderLeftColor: colors.sage },
+  summary: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, borderWidth: 1, borderColor: colors.goldLine },
+  strengths: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, borderWidth: 1, borderColor: '#1E4D3A' },
   tip: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, ...shadow },
   area: { fontFamily: fonts.sansBold, fontSize: 11, letterSpacing: 1.4, color: colors.gold, marginBottom: space.sm },
   coach: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.md, borderWidth: 1, borderColor: colors.goldLine },

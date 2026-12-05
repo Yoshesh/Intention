@@ -60,7 +60,7 @@ export function Portrait({
   gender: 'man' | 'woman';
   photo?: string;
   size: number;
-  /** 'card' is a tall frame; 'square' is a small framed tile for lists and headers. */
+  /** 'card' is a tall frame; 'square' is a small rounded tile for lists and headers. */
   shape?: 'card' | 'square';
   /** Height ÷ width for the card shape. */
   aspect?: number;
@@ -71,7 +71,8 @@ export function Portrait({
   const frame: ViewStyle = {
     width: W,
     height: H,
-    borderRadius: radius.lg,
+    // Small tiles get proportionally rounder corners so they don't look like hard squares.
+    borderRadius: shape === 'card' ? radius.lg : Math.max(6, Math.round(W * 0.22)),
     overflow: 'hidden',
   };
   // A gold hairline inset from the edge, like a mount in a picture frame. Only on frames big enough to carry it.
@@ -121,10 +122,10 @@ export function Portrait({
       {/* a faint diagonal sheen across the top half */}
       <View style={abs(-W * 0.2, -H * 0.55, W * 1.4, H, { backgroundColor: '#FFFFFF', opacity: 0.035, transform: [{ rotate: '-18deg' }] })} />
       {/* the gold mount sits behind the figure, so the sitter stands in front of the frame */}
-      {inset ? <View style={abs(inset, inset, W - inset * 2, H - inset * 2, { borderWidth: 1, borderColor: GOLD_RULE })} /> : null}
+      {inset ? <View style={abs(inset, inset, W - inset * 2, H - inset * 2, { borderWidth: 1, borderColor: GOLD_RULE, borderRadius: Math.max(4, radius.lg - inset / 2) })} /> : null}
       {hairBack ? <View style={hairBack} /> : null}
       {/* shoulders: tailored and squared, like a jacket */}
-      <View style={abs(cx - W * 0.42, H - W * 0.33, W * 0.84, W * 0.5, { backgroundColor: c, borderTopLeftRadius: W * 0.1, borderTopRightRadius: W * 0.1 })} />
+      <View style={abs(cx - W * 0.42, H - W * 0.33, W * 0.84, W * 0.5, { backgroundColor: c, borderTopLeftRadius: W * 0.16, borderTopRightRadius: W * 0.16 })} />
       {/* neck */}
       <View style={abs(cx - W * 0.07, headTop + headH * 0.75, W * 0.14, W * 0.2, { backgroundColor: c })} />
       {/* head */}

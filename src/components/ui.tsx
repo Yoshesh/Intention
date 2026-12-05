@@ -165,7 +165,7 @@ export function Field(props: TextInputProps & { label?: string }) {
   const { label, style, ...rest } = props;
   return (
     <View style={{ marginBottom: space.xl }}>
-      {label ? <Text style={[type.eyebrow, { marginBottom: 2 }]}>{label}</Text> : null}
+      {label ? <Text style={[type.eyebrow, { marginBottom: space.sm }]}>{label}</Text> : null}
       <TextInput placeholderTextColor={colors.faint} style={[styles.input, style]} {...rest} />
     </View>
   );
@@ -253,14 +253,14 @@ export const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.primarySoft, borderColor: colors.gold },
   chipText: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
   chipTextOn: { fontFamily: fonts.sansMedium, color: colors.primary },
-  input: { minHeight: 54, borderWidth: 0, borderBottomWidth: 1, borderColor: colors.goldLine, borderRadius: radius.md, paddingHorizontal: 2, fontFamily: fonts.sans, fontSize: 17, color: colors.ink, backgroundColor: 'transparent' },
+  input: { minHeight: 54, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: space.lg, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, backgroundColor: colors.card },
   sliderHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10 },
   box: { width: 24, height: 24, borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: colors.gold, borderColor: colors.gold },
   tick: { color: colors.primaryText, fontSize: 14, fontFamily: fonts.sansBold },
   dots: { flexDirection: 'row', gap: 6, marginBottom: space.xl },
-  dot: { flex: 1, height: 2, borderRadius: 0, backgroundColor: colors.border },
+  dot: { flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.border },
   dotDone: { backgroundColor: colors.goldDeep },
   dotNow: { backgroundColor: colors.primary },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, ...shadow },

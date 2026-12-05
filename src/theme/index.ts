@@ -1,7 +1,7 @@
 /**
  * Intention's look: black and gold, like a private members' club.
  * Near-black for the room, one rich gold for accents and hairline trims, ivory for words.
- * Square corners and thin gold rules instead of rounded, filled shapes; engraved capitals
+ * Softly rounded corners and thin gold rules instead of heavy, filled shapes; engraved capitals
  * for titles, a classical serif for anything that speaks to you, a clean sans for the rest.
  */
 export const colors = {
@@ -37,8 +37,8 @@ export const fonts = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 36 };
 
-/** Square, tailored corners everywhere. */
-export const radius = { sm: 0, md: 0, lg: 0, pill: 0 };
+/** Softly rounded corners: tailored and clean, but never hard-edged or bubbly. */
+export const radius = { sm: 8, md: 12, lg: 18, pill: 999 };
 
 // Cormorant has a small x-height, so serif sizes run a little larger than a sans would.
 export const type = {

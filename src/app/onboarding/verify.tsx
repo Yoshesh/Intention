@@ -123,7 +123,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.goldLine, borderRadius: radius.lg, padding: space.xl, alignItems: 'center', marginBottom: space.lg },
   emoji: { fontSize: 56, marginBottom: space.md },
   busy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.lg },
-  tick: { width: 56, height: 56, borderRadius: 0, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
+  tick: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
   tickText: { color: colors.primaryText, fontSize: 28, fontFamily: fonts.sansBold },
   note: { textAlign: 'center', marginTop: space.md },
 });

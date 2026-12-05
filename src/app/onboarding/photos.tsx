@@ -143,6 +143,6 @@ const s = StyleSheet.create({
   plus: { fontSize: 32, color: colors.primary, fontFamily: fonts.sans, fontWeight: '200' },
   change: { position: 'absolute', right: 10, bottom: 10, minWidth: 84, height: 36, borderRadius: radius.sm, backgroundColor: 'rgba(12,11,9,0.75)', borderWidth: 1, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md },
   changeText: { color: colors.gold, fontFamily: fonts.sansMedium, fontSize: 14 },
-  remove: { position: 'absolute', right: 6, top: 6, width: 30, height: 30, borderRadius: 0, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
+  remove: { position: 'absolute', right: 6, top: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
   removeText: { color: '#fff', fontSize: 20, lineHeight: 22, fontFamily: fonts.sansMedium },
 });

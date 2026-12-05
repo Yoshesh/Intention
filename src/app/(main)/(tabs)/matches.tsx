@@ -190,7 +190,7 @@ const s = StyleSheet.create({
   emptyText: { textAlign: 'center', color: colors.muted },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow, borderColor: colors.goldLine },
   cardBody: { padding: space.xl },
-  why: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginTop: space.lg, borderLeftWidth: 2, borderLeftColor: colors.gold },
+  why: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginTop: space.lg, borderWidth: 1, borderColor: colors.goldLine },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg },
   fact: { backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: space.md + 2, paddingVertical: 7, borderWidth: 1, borderColor: colors.border },
   factShared: { backgroundColor: colors.primarySoft, borderColor: colors.goldLine },

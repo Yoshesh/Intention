@@ -40,7 +40,7 @@ export default function LocationStep() {
     <StepScaffold step="location" title="Where are you?" subtitle="We use your phone's real location to find someone close enough to meet for coffee.">
       <View style={{ marginBottom: space.xl }}>
         {draft.location ? (
-          <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, borderLeftWidth: 2, borderLeftColor: colors.gold }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, borderWidth: 1, borderColor: colors.goldLine }}>
             <Text style={[type.heading, { color: colors.sage, textAlign: 'center' }]}>{draft.location.city === UNKNOWN_PLACE ? 'Got your location' : `You're in ${draft.location.city}`}</Text>
             <Text style={[type.small, { textAlign: 'center', marginTop: 2 }]}>We'll keep this up to date each time you open Intention.</Text>
           </View>
