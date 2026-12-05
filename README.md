@@ -41,6 +41,7 @@ Location only ever comes from the phone's GPS, so members are really where they 
 The engine is in `src/lib/matching.ts`.
 
 1. **Hard filters, checked both ways.** Each person must be the gender the other is seeking and inside their age range, distance, height range and preferred builds. Both must have taken the serious-relationship pledge. Deal-breakers apply too: smoking, disagreeing about kids, or a different faith.
+   **When nobody fits everything**, the search loosens step by step so there's still a match: first the other person's preferences, then distance, height and build. Your age range is the firm one: it stretches by **at most 3 years** either side (never under 18), and only after everyone inside it has been tried at that distance. The other person's age range stretches by at most 5. Gender, the pledge and deal-breakers never loosen. A match card that's outside your preferences says so ("2 years older than you asked for…").
 2. **Compatibility score (0–100):**
    - shared interests: 40%
    - lifestyle alignment: 35%

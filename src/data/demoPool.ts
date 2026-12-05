@@ -45,7 +45,9 @@ function build(places: readonly Location[], seed: number, idPrefix: string): Pro
       const gender: Gender = i % 2 === 0 ? 'woman' : 'man';
       // Every fourth pair seeks the same gender, so every combination has people to meet.
       const seeking: Gender = i % 8 >= 6 ? gender : gender === 'woman' ? 'man' : 'woman';
-      const age = between(21, 62);
+      // About one in five sample members is in their late teens or early twenties, so young members
+      // have people their own age. (The birthday may not have come yet this year, so 19 can mean 18.)
+      const age = rand() < 0.2 ? between(19, 23) : between(21, 62);
       const interests = Array.from(new Set(Array.from({ length: between(4, 8) }, () => pick(ALL_INTERESTS))));
       const heightCm = gender === 'woman' ? between(152, 180) : between(165, 195);
       out.push({

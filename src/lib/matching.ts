@@ -61,6 +61,7 @@ function meetsRequirementsOf(seeker: Profile, candidate: Profile, today: Date, r
   if (!passesDealBreakers(seeker, candidate)) return false;
 
   const age = ageOn(candidate.birthdate, today);
+  if (age < 18) return false;
   if (age < p.minAge - relax.ageYears || age > p.maxAge + relax.ageYears) return false;
 
   if (distanceKm(seeker.location, candidate.location) > p.maxDistanceKm * relax.distanceFactor) return false;
@@ -71,6 +72,13 @@ function meetsRequirementsOf(seeker: Profile, candidate: Profile, today: Date, r
     if (p.bodyTypes.length > 0 && !p.bodyTypes.includes(candidate.looks.bodyType)) return false;
   }
   return true;
+}
+
+/** Is the candidate within the seeker's age range, stretched by at most MAX_AGE_STRETCH? Never under 18. */
+export function withinAgeLimits(seeker: Profile, candidate: Profile, today: Date = new Date()): boolean {
+  const age = ageOn(candidate.birthdate, today);
+  const p = seeker.preferences;
+  return age >= 18 && age >= p.minAge - MAX_AGE_STRETCH && age <= p.maxAge + MAX_AGE_STRETCH;
 }
 
 /** Both people must fit each other's requirements, and both must be here for something serious. */
@@ -168,14 +176,24 @@ export function rankCandidates(
 
 /**
  * Search tiers, tried in order until someone is found. Each tier keeps the basics
- * (each wants the other's gender, both took the pledge, my deal-breakers hold).
+ * (each wants the other's gender, both took the pledge, my deal-breakers hold), and my age
+ * range stretches by at most MAX_AGE_STRETCH (3) years either side, never below 18. Their age range
+ * stretches by at most 5 years. Distance, height and build loosen more.
  */
-const TIERS: { mine: Relax; theirs: Relax | null }[] = [
+/** The most a member's own age range is ever stretched, either side, when nobody fits it. */
+export const MAX_AGE_STRETCH = 3;
+
+const LOOSE_THEIRS: Relax = { ageYears: 5, distanceFactor: Infinity, ignoreLooks: true };
+const TIERS: { mine: Relax; theirs: Relax }[] = [
   { mine: STRICT, theirs: STRICT }, // fits both ways
-  { mine: STRICT, theirs: { ageYears: 5, distanceFactor: 3, ignoreLooks: true } }, // fits me; roughly fits them
-  { mine: { ageYears: 3, distanceFactor: 2, ignoreLooks: true }, theirs: null }, // close to what I asked for
-  { mine: { ageYears: 8, distanceFactor: 5, ignoreLooks: true }, theirs: null },
-  { mine: { ageYears: 99, distanceFactor: Infinity, ignoreLooks: true }, theirs: null }, // anyone compatible on the basics
+  { mine: STRICT, theirs: { ageYears: 3, distanceFactor: 3, ignoreLooks: true } }, // fits me; roughly fits them
+  // Then loosen distance, height and build, trying my exact ages before stretching them a little.
+  { mine: { ageYears: 0, distanceFactor: 2, ignoreLooks: true }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: 2, ignoreLooks: true }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: 0, distanceFactor: 5, ignoreLooks: true }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: 5, ignoreLooks: true }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: 0, distanceFactor: Infinity, ignoreLooks: true }, theirs: LOOSE_THEIRS },
+  { mine: { ageYears: MAX_AGE_STRETCH, distanceFactor: Infinity, ignoreLooks: true }, theirs: LOOSE_THEIRS },
 ];
 
 export interface DailyPick extends RankedCandidate {
@@ -213,7 +231,7 @@ export function findDailyMatch(
     const fits = eligible.filter(
       (c) =>
         meetsRequirementsOf(me, c, today, tier.mine) &&
-        (tier.theirs ? meetsRequirementsOf(c, me, today, tier.theirs) : c.gender === me.preferences.seeking),
+        meetsRequirementsOf(c, me, today, tier.theirs),
     );
     if (fits.length === 0) continue;
 

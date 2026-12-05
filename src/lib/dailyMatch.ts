@@ -1,4 +1,4 @@
-import { findDailyMatch, type RatingLookup } from './matching';
+import { findDailyMatch, withinAgeLimits, type RatingLookup } from './matching';
 import { applyOutcome, defaultRating, type Rating } from './rating';
 import type { DailyMatchState, Profile } from './types';
 
@@ -30,6 +30,14 @@ export function resolveDailyMatch(
   ratingOf?: RatingLookup,
 ): DailyMatchState {
   const today = dayKey(now);
+
+  // A match from before ages became a firm limit (or before the member narrowed their range)
+  // that is well outside the ages they want: drop it quietly and find someone suitable instead.
+  const current = state.matchId ? pool.find((p) => p.id === state.matchId) : undefined;
+  if (current && !withinAgeLimits(me, current, now)) {
+    const { [current.id]: _closed, ...conversations } = state.conversations;
+    state = { ...state, matchId: null, unmatchedToday: false, conversations, passed: [...(state.passed ?? []), current.id] };
+  }
 
   // Still talking to someone? Keep them — the point is to connect, not to churn.
   if (state.matchId) {

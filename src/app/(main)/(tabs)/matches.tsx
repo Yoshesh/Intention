@@ -114,7 +114,17 @@ export default function MatchScreen() {
         <Text style={type.body}>{whyYouClick(profile, currentMatch)}</Text>
         {relaxed ? (
           <Text style={[type.small, { marginTop: space.sm }]}>
-            Not a perfect fit on paper, but the closest person to you today. Your must-haves still apply.
+            {(() => {
+              const age = ageOn(currentMatch.birthdate);
+              const { minAge, maxAge } = profile.preferences;
+              const ages =
+                age > maxAge
+                  ? `${age - maxAge} ${age - maxAge === 1 ? 'year' : 'years'} older than you asked for, but `
+                  : age < minAge
+                    ? `${minAge - age} ${minAge - age === 1 ? 'year' : 'years'} younger than you asked for, but `
+                    : 'Not a perfect fit on paper, but ';
+              return `${ages}the closest person to you today. Your must-haves still apply.`;
+            })()}
           </Text>
         ) : null}
       </View>

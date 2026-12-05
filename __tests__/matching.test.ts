@@ -129,6 +129,15 @@ describe('one match a day', () => {
     expect(s.passed).toEqual(['a', 'b', 'c']);
   });
 
+  it('replaces a saved match that is far outside the age range, without counting it as an unmatch', () => {
+    const tooOld = man('old', { birthdate: '1968-01-01' }); // 58
+    const saved = { ...emptyMatchState(), day: '2026-12-04', matchId: 'old', history: ['old'] };
+    const fixed = resolveDailyMatch(saved, me, [tooOld, ...pool], new Date(2026, 11, 4, 12, 0));
+    expect(fixed.matchId).toBe('a');
+    expect(fixed.unmatchedToday).toBe(false);
+    expect(fixed.passed).toContain('old');
+  });
+
   it('keeps an ongoing match across days', () => {
     const s1 = resolveDailyMatch(emptyMatchState(), me, pool, TODAY);
     const next = resolveDailyMatch(s1, me, pool, new Date(2026, 11, 6, 9, 0));
@@ -156,15 +165,39 @@ describe('always a match when anyone compatible exists', () => {
     expect(pick?.relaxed).toBe(false);
   });
   it('falls back to the closest person outside soft preferences', () => {
-    const older = man('older', { birthdate: '1980-01-01' }); // 46, outside 27–38
-    const pick = findDailyMatch(me, [older], [], TODAY);
-    expect(pick?.profile.id).toBe('older');
+    const far = man('far', { location: { city: 'Montreal', latitude: 45.5, longitude: -73.57 }, looks: { heightCm: 160, bodyType: 'average' } });
+    const pick = findDailyMatch(me, [far], [], TODAY);
+    expect(pick?.profile.id).toBe('far');
     expect(pick?.relaxed).toBe(true);
   });
   it('picks the nearest when falling back', () => {
-    const montreal = man('mtl', { birthdate: '1980-01-01', location: { city: 'Montreal', latitude: 45.5, longitude: -73.57 } });
-    const toronto = man('to', { birthdate: '1980-01-01' });
-    expect(findDailyMatch(me, [montreal, toronto], [], TODAY)?.profile.id).toBe('to');
+    const montreal = man('mtl', { location: { city: 'Montreal', latitude: 45.5, longitude: -73.57 } });
+    const vancouver = man('van', { location: { city: 'Vancouver', latitude: 49.28, longitude: -123.12 } });
+    expect(findDailyMatch(me, [vancouver, montreal], [], TODAY)?.profile.id).toBe('mtl');
+  });
+  it('stretches the age range by at most 3 years, and only when nobody fits it', () => {
+    const older = man('older', { birthdate: '1980-01-01' }); // 46, well outside 27–38
+    const younger = man('younger', { birthdate: '2004-01-01' }); // 22
+    expect(findDailyMatch(me, [older, younger], [], TODAY)).toBeNull();
+    const fortyOne = man('41', { birthdate: '1985-01-01' }); // 3 over
+    const fortyTwo = man('42', { birthdate: '1984-01-01' }); // 4 over
+    expect(findDailyMatch(me, [fortyTwo], [], TODAY)).toBeNull();
+    expect(findDailyMatch(me, [fortyTwo, fortyOne], [], TODAY)).toMatchObject({ profile: { id: '41' }, relaxed: true });
+    // Someone inside the range wins over a stretch, even if they live a bit further away (Hamilton)…
+    const inRangeNearish = man('ham', { location: { city: 'Hamilton', latitude: 43.26, longitude: -79.87 } });
+    expect(findDailyMatch(me, [fortyOne, inRangeNearish], [], TODAY)?.profile.id).toBe('ham');
+    // …but a nearby person 3 years over beats someone in range at ten times the distance (Montreal).
+    const inRangeFar = man('mtl', { location: { city: 'Montreal', latitude: 45.5, longitude: -73.57 } });
+    expect(findDailyMatch(me, [fortyOne, inRangeFar], [], TODAY)?.profile.id).toBe('41');
+  });
+  it('never matches a 20-year-old looking for 18–20 with someone in their fifties', () => {
+    const young = { ...me, birthdate: '2006-01-01', preferences: { ...me.preferences, minAge: 18, maxAge: 20 } };
+    const theirPrefs = { ...me.preferences, seeking: 'woman' as const, minAge: 18, maxAge: 99 };
+    const fiftyEight = man('58', { birthdate: '1968-01-01', preferences: theirPrefs });
+    const twentyFour = man('24', { birthdate: '2002-06-01', preferences: theirPrefs });
+    const twentyThree = man('23', { birthdate: '2003-06-01', preferences: theirPrefs });
+    expect(findDailyMatch(young, [fiftyEight, twentyFour], [], TODAY)).toBeNull();
+    expect(findDailyMatch(young, [fiftyEight, twentyFour, twentyThree], [], TODAY)?.profile.id).toBe('23');
   });
   it('never relaxes gender, the pledge or deal-breakers', () => {
     const strict = person('s', { preferences: { ...me.preferences, dealBreakers: { smoking: true, kidsMismatch: false, religionMismatch: false } } });
