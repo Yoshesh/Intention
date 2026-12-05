@@ -4,11 +4,12 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { GooglePreviewSheet } from '../components/GooglePreviewSheet';
 import { Portrait } from '../components/Portrait';
 import { Button, Field, Screen } from '../components/ui';
 import { DEMO_MODE } from '../data/demoPool';
 import { normalizeEmail, normalizePhone } from '../lib/contact';
-import { useGoogleSignIn } from '../lib/googleAuth';
+import { useGoogleSignIn, type GoogleUser } from '../lib/googleAuth';
 import { useAppState } from '../state/AppState';
 import { blankDraft, useDraft } from '../state/Draft';
 import { colors, fonts, radius, space, type } from '../theme';
@@ -27,22 +28,29 @@ export default function SignIn() {
   const [error, setError] = useState<string | null>(null);
   const google = useGoogleSignIn();
   const [googleError, setGoogleError] = useState<string | null>(null);
+  const [googlePreview, setGooglePreview] = useState(false);
 
   const continueWithGoogle = async () => {
     setError(null);
     setGoogleError(null);
+    // The preview has no Google client IDs (and couldn't open Google's window anyway), so it uses a stand-in.
+    if (!google.configured && DEMO_MODE) return setGooglePreview(true);
     const result = await google.signIn();
     if (!result.ok) {
       if (result.reason === 'not-configured') setGoogleError("Google sign-in isn't set up in this version of the app yet. Use your email or phone for now.");
       else if (result.reason === 'failed') setGoogleError("We couldn't sign you in with Google. Please try again.");
       return;
     }
-    await signIn({ email: result.user.email, via: 'google' });
+    await finishGoogle(result.user);
+  };
+
+  const finishGoogle = async (user: GoogleUser) => {
+    await signIn({ email: user.email, via: 'google' });
     if (profile) {
       router.replace('/matches');
     } else {
       // Google tells us their first name, so that's one less thing to type.
-      reset({ ...blankDraft(), firstName: result.user.givenName ?? '' });
+      reset({ ...blankDraft(), firstName: user.givenName ?? '' });
       router.replace('/onboarding/about');
     }
   };
@@ -98,6 +106,14 @@ export default function SignIn() {
         <Ionicons name="logo-google" size={18} color="#1F1F1F" />
         <Text style={s.googleText}>Continue with Google</Text>
       </Pressable>
+      <GooglePreviewSheet
+        visible={googlePreview}
+        onCancel={() => setGooglePreview(false)}
+        onDone={(user) => {
+          setGooglePreview(false);
+          finishGoogle(user);
+        }}
+      />
       {googleError ? (
         <Text style={[s.error, { marginTop: space.sm, marginBottom: 0 }]} accessibilityRole="alert">
           {googleError}
