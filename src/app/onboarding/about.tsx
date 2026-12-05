@@ -73,7 +73,7 @@ export default function About() {
           Everyone on Intention is looking for a lasting relationship, so you'll always know where you stand.
         </Text>
         <Toggle
-          label="I'm here for a serious relationship"
+          label="I'm here for real connections"
           value={draft.seriousCommitment}
           onChange={(seriousCommitment) => update({ seriousCommitment })}
         />

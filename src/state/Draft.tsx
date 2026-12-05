@@ -97,7 +97,7 @@ export function validateStep(step: Step, d: Draft, today: Date = new Date()): st
       if (ageOn(d.birthdate, today) > 100) return 'Please check your birthdate.';
       if (!d.gender) return 'Please choose your gender.';
       if (!d.preferences.seeking) return 'Please choose who you would like to meet.';
-      if (!d.seriousCommitment) return 'Intention is only for people seeking a serious relationship.';
+      if (!d.seriousCommitment) return 'Intention is only for people here for real connections.';
       return null;
     }
     case 'photos':

@@ -30,7 +30,7 @@ describe('onboarding validation', () => {
     expect(validateStep('about', { ...complete(), birthdate: '2010-01-01' }, TODAY)).toMatch(/18/);
   });
   it('requires the serious-relationship pledge', () => {
-    expect(validateStep('about', { ...complete(), seriousCommitment: false }, TODAY)).toMatch(/serious/);
+    expect(validateStep('about', { ...complete(), seriousCommitment: false }, TODAY)).toMatch(/real connections/);
   });
   it('requires at least one photo', () => {
     expect(validateStep('photos', { ...complete(), photos: [] })).toMatch(/photo/);
