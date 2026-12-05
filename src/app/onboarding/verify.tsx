@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -6,6 +7,7 @@ import { StepScaffold } from '../../components/StepScaffold';
 import { DEMO_MODE } from '../../data/demoPool';
 import { Button } from '../../components/ui';
 import { randomChallenge, verifySelfie, type VerificationResult } from '../../lib/verification';
+import { pageCanUseLiveCamera } from '../../lib/webCamera';
 import { useDraft } from '../../state/Draft';
 import { colors, fonts, radius, space, type } from '../../theme';
 
@@ -21,6 +23,30 @@ export default function VerifyStep() {
   const [result, setResult] = useState<VerificationResult | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [noCamera, setNoCamera] = useState(false);
+
+  /**
+   * When the browser page can't use a live camera (e.g. inside a frame that blocks it), the phone's
+   * own camera app takes the selfie instead: a photo input set to the front camera, which frames
+   * are allowed. The random gesture still has to be in it, so an old photo won't pass.
+   */
+  const takeWithCameraApp = async () => {
+    setResult(null);
+    setNoCamera(false);
+    const shot = await ImagePicker.launchCameraAsync({ cameraType: ImagePicker.CameraType.front, quality: 0.5, base64: true });
+    const asset = shot.canceled ? null : shot.assets[0];
+    if (!asset) return;
+    const fromUri = /^data:(image\/[a-z+]+);base64,(.+)$/.exec(asset.uri);
+    const base64 = asset.base64 ?? fromUri?.[2];
+    if (!base64) return;
+    onSelfie(base64.replace(/^data:[^,]+,/, ''), asset.mimeType ?? fromUri?.[1] ?? 'image/jpeg');
+  };
+
+  const openCamera = () => {
+    if (!pageCanUseLiveCamera()) return takeWithCameraApp();
+    setResult(null);
+    setNoCamera(false);
+    setCameraOpen(true);
+  };
 
   const onSelfie = async (base64: string, mediaType: string) => {
     setCameraOpen(false);
@@ -79,11 +105,7 @@ export default function VerifyStep() {
               <Button
                 title="Open camera"
                 variant="soft"
-                onPress={() => {
-                  setResult(null);
-                  setNoCamera(false);
-                  setCameraOpen(true);
-                }}
+                onPress={openCamera}
               />
               <Pressable onPress={() => setChallenge((c) => randomChallenge(c.id))} style={{ alignSelf: 'center', padding: space.md }} accessibilityRole="button">
                 <Text style={{ color: colors.muted, fontFamily: fonts.sansMedium }}>Try a different pose</Text>
@@ -92,11 +114,14 @@ export default function VerifyStep() {
           )}
 
           {noCamera ? (
-            <Text style={[type.body, { color: colors.danger, textAlign: 'center' }]} accessibilityRole="alert">
-              {Platform.OS === 'web'
-                ? 'This page isn’t allowed to use your camera. Allow the camera in your browser’s site settings, or verify in the Intention app on your phone.'
-                : 'We couldn’t start your camera. Close other apps using it and try again.'}
-            </Text>
+            <>
+              <Text style={[type.body, { color: colors.danger, textAlign: 'center' }]} accessibilityRole="alert">
+                {Platform.OS === 'web'
+                  ? 'Your browser didn’t let this page start the live camera. You can take the selfie with your camera app instead.'
+                  : 'We couldn’t start your camera. Close other apps using it and try again.'}
+              </Text>
+              {Platform.OS === 'web' ? <Button title="Take selfie with camera app" onPress={takeWithCameraApp} /> : null}
+            </>
           ) : null}
           {noCamera && DEMO_MODE && Platform.OS === 'web' && !draft.verifyLater ? (
             <Pressable onPress={() => update({ verifyLater: true })} style={{ alignSelf: 'center', padding: space.md }} accessibilityRole="button">
