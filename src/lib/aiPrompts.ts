@@ -5,6 +5,8 @@
  */
 import type { Challenge } from './verification';
 
+export type SamePerson = 'yes' | 'unsure' | 'clearly_not';
+
 export interface PhotoAnswer {
   real_photograph: boolean;
   /** How many people are in the photo: 0 for a landscape, campfire, pet or object. */
@@ -14,8 +16,8 @@ export interface PhotoAnswer {
   appropriate: boolean;
   /** A press, red-carpet, stage, magazine, promotional or stock image, or one with a watermark or credit. */
   published_image: boolean;
-  /** The new photo shows the same person as the member's other photos (true when there are none). */
-  same_person_as_others: boolean;
+  /** Whether the new photo shows the same person as the member's other photos. Only "clearly_not" turns it away. */
+  same_person_as_others: SamePerson;
   /** The new photo is the same shot as one already on the profile (even cropped, filtered or flipped). */
   duplicate_of_other: boolean;
   looks_score: number;
@@ -37,21 +39,21 @@ Then answer true or false:
 - face_clearly_visible: their face is visible and recognisable (not hidden, heavily filtered, or tiny).
 - appears_minor: true only if the person ${MINOR}
 - appropriate: no nudity, sexual content, violence or hateful symbols.
-- published_image: true if it looks like a professionally published picture rather than a personal photo: a press or news photo, red carpet or event backdrop, on stage or at a podium, a TV or interview set, a magazine cover or shoot, promotional or stock photography, or it carries a watermark, logo or photo credit. Judge the photo itself; do not try to work out who the person is.
-- same_person_as_others: ${
+- published_image: true if it looks like a picture from the internet rather than the member's own photo: a press or news photo, red carpet or event backdrop, on stage or at a podium, a TV, podcast or interview set, a magazine cover or editorial shoot, an advertisement, promotional or stock photo, a heavily retouched professional portrait, a meme or image with text overlaid, a screenshot of a social media post, or anything with a watermark, logo or photo credit. Everyday photos, including nice ones taken by friends or on holiday, are false. Judge the photo itself; do not try to work out who the person is.
+- same_person_as_others ("yes", "unsure" or "clearly_not"): ${
     others > 0
-      ? 'the first image shows the same person as the other images. Differences in hair, glasses, makeup, weight, lighting, angle or a few years of age are normal. False only if it is clearly someone else. Compare the images with each other; do not try to work out who anyone is.'
-      : 'always true (there are no other photos).'
+      ? 'Compare the first image with the other images. Different photos of the same person often look very different: lighting, angle, distance, camera, expression, hair, beard, glasses, makeup, weight, clothes, season and a few years of age all change. Answer "yes" if it could well be the same person, "unsure" if you can’t tell, and "clearly_not" only if it is obviously someone else, such as a different gender or decades apart in age. When in doubt, "unsure". Do not try to work out who anyone is.'
+      : '"yes" (there are no other photos).'
   }
 - duplicate_of_other: ${
     others > 0
-      ? 'true if the first image is the same photo as one of the others: the same shot, even if cropped, resized, rotated, mirrored, filtered or re-saved. A different photo from the same day, place or pose is not a duplicate.'
+      ? 'true only if the first image is clearly the very same shot as one of the others (identical pose, expression, clothes and background), even if cropped, resized, mirrored, filtered or re-saved. Two different photos taken moments apart are not duplicates. When in doubt, false.'
       : 'always false (there are no other photos).'
   }
 
 Also give looks_score, 1 to 10, for how appealing the photo is likely to be to a typical dating-app viewer (5.5 is average). It is never shown to anyone; it only sets a starting point for matching. Base it only on grooming, styling, expression, posture, photo quality, lighting and framing. Never let race, ethnicity, skin tone, national origin, religion or religious dress, disability, or body size affect it.
 
-Reply with only JSON like {"real_photograph": true, "person_count": 1, "face_clearly_visible": true, "appears_minor": false, "appropriate": true, "published_image": false, "same_person_as_others": true, "duplicate_of_other": false, "looks_score": 6.0}`;
+Reply with only JSON like {"real_photograph": true, "person_count": 1, "face_clearly_visible": true, "appears_minor": false, "appropriate": true, "published_image": false, "same_person_as_others": "yes", "duplicate_of_other": false, "looks_score": 6.0}`;
 }
 
 /** Shared with the server prompt so both describe a minor the same way. */
@@ -60,7 +62,8 @@ export const MINOR =
 
 /** Claude's JSON sometimes says "true"/"false" as text; anything else unclear counts as false. */
 const yes = (v: unknown) => v === true || (typeof v === 'string' && v.trim().toLowerCase() === 'true');
-const no = (v: unknown) => v === false || (typeof v === 'string' && v.trim().toLowerCase() === 'false');
+/** Only a definite "clearly someone else" counts; yes, unsure, or anything unclear lets the photo through. */
+const clearlyNot = (v: unknown) => typeof v === 'string' && /^\s*clearly[_ ]not\s*$/i.test(v);
 
 export const PUBLISHED_REASON =
   'This looks like a photo from the internet, not one of yours. Please use a personal photo of you that isn’t published online.';
@@ -85,7 +88,7 @@ export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false): { accept
     appropriate: yes(raw?.appropriate),
     // These two only turn a photo away on a clear answer, so a vague reply never blocks a real member.
     published_image: yes(raw?.published_image),
-    same_person_as_others: !no(raw?.same_person_as_others),
+    same_person_as_others: clearlyNot(raw?.same_person_as_others) ? ('clearly_not' as const) : ('yes' as const),
     duplicate_of_other: yes(raw?.duplicate_of_other),
     looks_score: raw?.looks_score,
   };
@@ -99,7 +102,7 @@ export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false): { accept
   if (!a.face_clearly_visible) return { accepted: false, reason: 'Please use a photo where your face is clearly visible.', score: null };
   if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON, score: null };
   if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON, score: null };
-  if (hasOtherPhotos && !a.same_person_as_others) return { accepted: false, reason: NOT_SAME_REASON, score: null };
+  if (hasOtherPhotos && a.same_person_as_others === 'clearly_not') return { accepted: false, reason: NOT_SAME_REASON, score: null };
   const n = Number(a.looks_score);
   return { accepted: true, score: Number.isFinite(n) ? Math.round(Math.min(10, Math.max(1, n)) * 10) / 10 : null };
 }

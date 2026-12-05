@@ -21,17 +21,17 @@ export const PhotoAssessment = z.object({
   published_image: z
     .boolean()
     .describe(
-      'True if it looks like a professionally published picture rather than a personal photo: a press or news photo, red carpet or event backdrop, on stage or at a podium, a TV or interview set, a magazine cover or shoot, promotional or stock photography, or it carries a watermark, logo or photo credit. Judge the photo itself; do not try to work out who the person is.',
+      'true if it looks like a picture from the internet rather than the member’s own photo: a press or news photo, red carpet or event backdrop, on stage or at a podium, a TV, podcast or interview set, a magazine cover or editorial shoot, an advertisement, promotional or stock photo, a heavily retouched professional portrait, a meme or image with text overlaid, a screenshot of a social media post, or anything with a watermark, logo or photo credit. Everyday photos, including nice ones taken by friends or on holiday, are false. Judge the photo itself; do not try to work out who the person is.',
     ),
   same_person_as_others: z
-    .boolean()
+    .enum(['yes', 'unsure', 'clearly_not'])
     .describe(
-      'True if the first image shows the same person as the other images (hair, glasses, makeup, weight, lighting, angle or a few years of age may differ). False only if it is clearly someone else. True when there are no other images. Compare the images with each other; do not try to work out who anyone is.',
+      'Compare the first image with the other images. Different photos of the same person often look very different: lighting, angle, distance, camera, expression, hair, beard, glasses, makeup, weight, clothes, season and a few years of age all change. Answer "yes" if it could well be the same person, "unsure" if you can’t tell, and "clearly_not" only if it is obviously someone else, such as a different gender or decades apart in age. When in doubt, "unsure". Do not try to work out who anyone is. Answer "yes" when there are no other images.',
     ),
   duplicate_of_other: z
     .boolean()
     .describe(
-      'True if the first image is the same photo as one of the other images: the same shot, even if cropped, resized, rotated, mirrored, filtered or re-saved. A different photo from the same day, place or pose is not a duplicate. False when there are no other images.',
+      'true only if the first image is clearly the very same shot as one of the others (identical pose, expression, clothes and background), even if cropped, resized, mirrored, filtered or re-saved. Two different photos taken moments apart are not duplicates. When in doubt, false. False when there are no other images.',
     ),
   looks_score: z
     .number()
@@ -73,6 +73,6 @@ export function toResult(a: PhotoAssessment, hasOtherPhotos = false): PhotoResul
   }
   if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON, score: null };
   if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON, score: null };
-  if (hasOtherPhotos && !a.same_person_as_others) return { accepted: false, reason: NOT_SAME_REASON, score: null };
+  if (hasOtherPhotos && a.same_person_as_others === 'clearly_not') return { accepted: false, reason: NOT_SAME_REASON, score: null };
   return { accepted: true, score };
 }
