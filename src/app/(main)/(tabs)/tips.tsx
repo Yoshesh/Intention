@@ -1,3 +1,5 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -8,12 +10,14 @@ import type { Step } from '../../../state/Draft';
 import { useEditStep } from '../../../state/useEditStep';
 import { colors, fonts, radius, shadow, space, type } from '../../../theme';
 
-const AREA: Record<TipArea, { label: string; emoji: string; step: Step; action: string }> = {
-  bio: { label: 'Bio', emoji: '✍️', step: 'about', action: 'Edit my bio' },
-  photos: { label: 'Photos', emoji: '📷', step: 'photos', action: 'Update photos' },
-  interests: { label: 'Interests', emoji: '🌱', step: 'interests', action: 'Edit interests' },
-  lifestyle: { label: 'Lifestyle', emoji: '🏡', step: 'lifestyle', action: 'Edit lifestyle' },
-  verification: { label: 'Trust', emoji: '🤳', step: 'verify', action: 'Verify now' },
+type IconName = ComponentProps<typeof Ionicons>['name'];
+
+const AREA: Record<TipArea, { label: string; icon: IconName; step: Step; action: string }> = {
+  bio: { label: 'Bio', icon: 'create-outline', step: 'about', action: 'Edit my bio' },
+  photos: { label: 'Photos', icon: 'camera-outline', step: 'photos', action: 'Update photos' },
+  interests: { label: 'Interests', icon: 'compass-outline', step: 'interests', action: 'Edit interests' },
+  lifestyle: { label: 'Lifestyle', icon: 'home-outline', step: 'lifestyle', action: 'Edit lifestyle' },
+  verification: { label: 'Trust', icon: 'shield-checkmark-outline', step: 'verify', action: 'Verify now' },
 };
 
 // Tips for the last profile we asked about, so switching tabs doesn't ask again.
@@ -85,9 +89,10 @@ export default function TipsScreen() {
             const a = AREA[t.area] ?? AREA.bio;
             return (
               <View key={`${t.area}-${i}`} style={s.tip}>
-                <Text style={s.area}>
-                  {a.emoji}  {a.label}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space.sm }}>
+                  <Ionicons name={a.icon} size={14} color={colors.gold} />
+                  <Text style={[s.area, { marginBottom: 0 }]}>{a.label.toUpperCase()}</Text>
+                </View>
                 <Text style={[type.heading, { fontFamily: fonts.serif, fontSize: 19, marginBottom: space.xs }]}>{t.title}</Text>
                 <Text style={[type.body, { color: colors.muted }]}>{t.suggestion}</Text>
                 {t.example ? (
@@ -105,7 +110,7 @@ export default function TipsScreen() {
             <View style={s.coach}>
               <Text style={[type.label, { marginBottom: space.xs }]}>Want a closer read?</Text>
               <Text style={[type.small, { marginBottom: space.md }]}>Claude can read your bio and look at your photos, then give you personal tips. It uses your Claude account.</Text>
-              <Button title="✨  Get personal tips from Claude" onPress={() => load(true)} />
+              <Button title="Get personal tips from Claude" onPress={() => load(true)} />
             </View>
           ) : (
             <Button title="Check again" variant="ghost" onPress={() => load(tips.source === 'ai' && coach === 'page')} />
@@ -125,10 +130,10 @@ export default function TipsScreen() {
 
 const s = StyleSheet.create({
   loading: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
-  summary: { backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg },
-  strengths: { backgroundColor: colors.sageSoft, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg },
+  summary: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, borderLeftWidth: 2, borderLeftColor: colors.gold },
+  strengths: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, borderLeftWidth: 2, borderLeftColor: colors.sage },
   tip: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.lg, ...shadow },
-  area: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.muted, marginBottom: space.sm },
-  coach: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.md, borderWidth: 1, borderColor: colors.primarySoft },
-  example: { borderLeftWidth: 3, borderLeftColor: colors.primarySoft, paddingLeft: space.md, marginTop: space.md },
+  area: { fontFamily: fonts.sansBold, fontSize: 11, letterSpacing: 1.4, color: colors.gold, marginBottom: space.sm },
+  coach: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginBottom: space.md, borderWidth: 1, borderColor: colors.goldLine },
+  example: { borderLeftWidth: 2, borderLeftColor: colors.goldDeep, paddingLeft: space.md, marginTop: space.md },
 });

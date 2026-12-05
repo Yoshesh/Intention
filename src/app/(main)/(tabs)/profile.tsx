@@ -43,7 +43,7 @@ export default function ProfileScreen() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', marginBottom: space.xl }}>
-        <Portrait id={profile.id} gender={profile.gender} photo={profile.photos?.[0]} size={104} shape="circle" />
+        <Portrait id={profile.id} gender={profile.gender} photo={profile.photos?.[0]} size={104} shape="square" />
         <Text style={[type.title, { marginTop: space.md }]}>{profile.firstName}</Text>
         {profile.verified ? <View style={{ marginBottom: space.xs }}><VerifiedBadge /></View> : null}
         <Text style={type.small}>Changes apply from your next match.</Text>
@@ -80,8 +80,8 @@ export default function ProfileScreen() {
 }
 
 const s = StyleSheet.create({
-  list: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow },
+  list: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow, borderColor: colors.goldLine },
   row: { flexDirection: 'row', alignItems: 'center', padding: space.lg, gap: space.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  chevron: { fontSize: 26, color: colors.faint },
+  chevron: { fontSize: 26, color: colors.goldDeep },
 });

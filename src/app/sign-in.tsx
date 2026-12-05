@@ -36,9 +36,9 @@ export default function SignIn() {
     <Screen>
       <View style={s.hero}>
         <View style={s.portraits}>
-          <Portrait id="hero-a" gender="woman" size={92} shape="circle" style={s.p1} />
-          <Portrait id="hero-c" gender="man" size={118} shape="circle" style={s.p2} />
-          <Portrait id="hero-e" gender="woman" size={84} shape="circle" style={s.p3} />
+          <Portrait id="hero-a" gender="woman" size={92} shape="square" style={s.p1} />
+          <Portrait id="hero-c" gender="man" size={118} shape="square" style={s.p2} />
+          <Portrait id="hero-e" gender="woman" size={84} shape="square" style={s.p3} />
         </View>
         <Text style={s.wordmark}>INTENTION</Text>
         <View style={s.rule} />
@@ -77,7 +77,7 @@ export default function SignIn() {
       <Button title={mode === 'sign-up' ? 'Create my account' : 'Welcome back'} onPress={submit} />
       {DEMO_MODE ? (
         <Button
-          title="Just looking? Try a sample profile"
+          title="Try a sample profile"
           variant="soft"
           style={{ marginTop: space.sm }}
           onPress={() => {
@@ -110,12 +110,12 @@ export default function SignIn() {
 
 const s = StyleSheet.create({
   hero: { marginTop: space.xl, marginBottom: space.xxl },
-  portraits: { height: 150, marginBottom: space.lg },
-  p1: { position: 'absolute', left: 0, top: 30, borderWidth: 4, borderColor: colors.bg },
-  p2: { position: 'absolute', left: 70, top: 0, borderWidth: 4, borderColor: colors.bg },
-  p3: { position: 'absolute', left: 168, top: 44, borderWidth: 4, borderColor: colors.bg },
+  portraits: { height: 156, marginBottom: space.lg },
+  p1: { position: 'absolute', left: 0, top: 34, borderWidth: 3, borderColor: colors.bg },
+  p2: { position: 'absolute', left: 74, top: 0, borderWidth: 3, borderColor: colors.bg },
+  p3: { position: 'absolute', left: 176, top: 48, borderWidth: 3, borderColor: colors.bg },
   wordmark: { fontFamily: fonts.display, fontSize: 40, lineHeight: 48, color: colors.gold, letterSpacing: 7 },
-  rule: { width: 56, height: 1, backgroundColor: colors.goldDeep, marginTop: space.sm, marginBottom: space.xs },
+  rule: { width: 72, height: 1, backgroundColor: colors.gold, marginTop: space.sm, marginBottom: space.xs },
   tagline: { ...type.title, fontSize: 26, lineHeight: 33, marginTop: space.sm },
   error: { ...type.small, color: colors.danger, marginTop: -space.sm, marginBottom: space.md },
 });

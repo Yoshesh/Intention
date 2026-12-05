@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useNavigation } from 'expo-router';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -29,7 +30,7 @@ export default function Chat() {
       headerTitle: currentMatch
         ? () => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0]} size={32} shape="circle" />
+              <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0]} size={32} shape="square" />
               <Text style={{ fontFamily: fonts.serif, fontSize: 21, color: colors.ink }}>{currentMatch.firstName}</Text>
             </View>
           )
@@ -41,7 +42,7 @@ export default function Chat() {
   if (!currentMatch) {
     return (
       <View style={[s.empty, { backgroundColor: colors.bg, alignItems: 'center', paddingHorizontal: space.xl }]}>
-        <Text style={{ fontSize: 44 }}>💬</Text>
+        <Ionicons name="chatbubbles-outline" size={44} color={colors.gold} />
         <Text style={[type.title, { textAlign: 'center', fontSize: 26 }]}>{choosing ? 'Finding someone for you…' : 'No one to talk to yet'}</Text>
         <Text style={[type.small, { textAlign: 'center', marginBottom: space.lg }]}>
           {match.unmatchedToday ? 'Your next person arrives tomorrow. Your chat with them will be here.' : 'When you have a match, your conversation will be here.'}
@@ -68,7 +69,7 @@ export default function Chat() {
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
           ListEmptyComponent={
             <View style={s.empty}>
-              <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0]} size={88} shape="circle" style={{ alignSelf: 'center', marginBottom: space.md }} />
+              <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0]} size={88} shape="square" style={{ alignSelf: 'center', marginBottom: space.md }} />
               <Text style={[type.title, { textAlign: 'center', fontSize: 24 }]}>Say hello to {currentMatch.firstName}</Text>
               <Text style={[type.small, { textAlign: 'center', marginBottom: space.lg }]}>
                 Not sure where to start? Tap one of these, then make it yours.
@@ -113,11 +114,11 @@ export default function Chat() {
 
 const s = StyleSheet.create({
   empty: { flex: 1, justifyContent: 'center', gap: space.sm, paddingHorizontal: space.md },
-  starter: { backgroundColor: colors.primarySoft, borderRadius: radius.md, paddingVertical: space.md, paddingHorizontal: space.lg },
-  bubble: { maxWidth: '80%', paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: 22 },
-  mine: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderBottomRightRadius: 6 },
-  theirs: { alignSelf: 'flex-start', backgroundColor: colors.card, borderBottomLeftRadius: 6 },
+  starter: { backgroundColor: 'transparent', borderRadius: radius.md, borderWidth: 1, borderColor: colors.goldLine, paddingVertical: space.md, paddingHorizontal: space.lg },
+  bubble: { maxWidth: '80%', paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.lg },
+  mine: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderBottomRightRadius: 2 },
+  theirs: { alignSelf: 'flex-start', backgroundColor: colors.card, borderBottomLeftRadius: 2, borderWidth: 1, borderColor: colors.border },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-  input: { flex: 1, minHeight: 46, maxHeight: 120, borderRadius: 23, backgroundColor: colors.card, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
-  send: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, minHeight: 46, maxHeight: 120, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 13, fontFamily: fonts.sans, fontSize: 16, color: colors.ink },
+  send: { width: 46, height: 46, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
 });

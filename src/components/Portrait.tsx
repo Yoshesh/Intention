@@ -3,15 +3,23 @@ import { Image, View, type ViewStyle } from 'react-native';
 import { radius } from '../theme';
 
 /**
- * A soft illustrated portrait, drawn from simple shapes and seeded by the member's id.
- * Used for sample members (who have no photos) and anyone who hasn't added one yet.
- * Shows the real photo instead whenever there is one.
+ * A tonal silhouette portrait (head, hair and shoulders a few shades lighter than a deep jewel-tone
+ * backdrop, framed by a thin gold rule), seeded by the member's id. Used for sample members, who
+ * have no photos, and anyone who hasn't added one yet. Deliberately not a face: it never pretends
+ * to be a real person. Shows the real photo instead whenever there is one.
  */
 
-const SKIN = ['#F6D7C3', '#EFC6A8', '#DFAA85', '#C08A62', '#94623F', '#6A432C'];
-const HAIR = ['#2B211E', '#3D2A20', '#5C3A26', '#8A5733', '#C08B52', '#DDBB86', '#9A9390'];
-const SHIRT = ['#D4AF6A', '#F2EBDD', '#7A2E2E', '#3F5A45', '#A9863F', '#1E2430', '#8C6A55'];
-const BACKDROP = ['#3B3020', '#2C3327', '#2A2F38', '#40351F', '#352A33', '#3A2826'];
+/** Jewel tones: [backdrop, figure]. Emerald, garnet, sapphire, amethyst, teal, bronze, indigo. */
+const TONES: readonly [string, string][] = [
+  ['#0A2A20', '#174A3A'],
+  ['#320A13', '#5A1A2A'],
+  ['#091C35', '#183A63'],
+  ['#260D2F', '#46225A'],
+  ['#072930', '#124A55'],
+  ['#2F1C07', '#5C3B12'],
+  ['#11143D', '#262B6A'],
+];
+const GOLD_RULE = 'rgba(232,178,58,0.55)';
 
 type HairStyle = 'short' | 'side' | 'long' | 'bun' | 'curly' | 'buzz';
 
@@ -22,13 +30,9 @@ function hash(s: string): number {
 }
 
 export interface PortraitTraits {
-  skin: string;
-  hair: string;
+  figure: string;
   hairStyle: HairStyle;
-  shirt: string;
   backdrop: string;
-  beard: boolean;
-  glasses: boolean;
 }
 
 export function portraitTraits(id: string, gender: 'man' | 'woman'): PortraitTraits {
@@ -39,15 +43,8 @@ export function portraitTraits(id: string, gender: 'man' | 'woman'): PortraitTra
     return v;
   };
   const styles: HairStyle[] = gender === 'woman' ? ['long', 'long', 'bun', 'curly', 'side', 'short'] : ['short', 'side', 'buzz', 'curly', 'short', 'side'];
-  return {
-    skin: pick(SKIN),
-    hair: pick(HAIR),
-    hairStyle: pick(styles),
-    shirt: pick(SHIRT),
-    backdrop: pick(BACKDROP),
-    beard: gender === 'man' && pick([true, false, false]),
-    glasses: pick([true, false, false, false]),
-  };
+  const [backdrop, figure] = pick(TONES);
+  return { figure, hairStyle: pick(styles), backdrop };
 }
 
 export function Portrait({
@@ -63,7 +60,8 @@ export function Portrait({
   gender: 'man' | 'woman';
   photo?: string;
   size: number;
-  shape?: 'card' | 'circle';
+  /** 'card' is a tall frame; 'square' is a small framed tile for lists and headers. */
+  shape?: 'card' | 'square';
   /** Height ÷ width for the card shape. */
   aspect?: number;
   style?: ViewStyle;
@@ -73,9 +71,11 @@ export function Portrait({
   const frame: ViewStyle = {
     width: W,
     height: H,
-    borderRadius: shape === 'card' ? radius.lg : W / 2,
+    borderRadius: radius.lg,
     overflow: 'hidden',
   };
+  // A gold hairline inset from the edge, like a mount in a picture frame. Only on frames big enough to carry it.
+  const inset = W >= 80 ? Math.max(6, Math.round(W * 0.04)) : 0;
 
   if (photo) {
     return <Image source={{ uri: photo }} style={[frame as object, style as object]} accessibilityIgnoresInvertColors />;
@@ -96,53 +96,46 @@ export function Portrait({
     ...extra,
   });
 
+  const c = t.figure;
   const hairBack =
     t.hairStyle === 'long'
-      ? abs(cx - W * 0.25, headTop - W * 0.03, W * 0.5, W * 0.62, { backgroundColor: t.hair, borderRadius: W * 0.22 })
+      ? abs(cx - W * 0.24, headTop - W * 0.02, W * 0.48, W * 0.6, { backgroundColor: c, borderTopLeftRadius: W * 0.22, borderTopRightRadius: W * 0.22, borderBottomLeftRadius: W * 0.04, borderBottomRightRadius: W * 0.04 })
       : t.hairStyle === 'curly'
-        ? abs(cx - W * 0.25, headTop - W * 0.06, W * 0.5, W * 0.4, { backgroundColor: t.hair, borderRadius: W * 0.25 })
+        ? abs(cx - W * 0.25, headTop - W * 0.06, W * 0.5, W * 0.4, { backgroundColor: c, borderRadius: W * 0.25 })
         : null;
 
+  // Hair on top: hugs the head (no square corners sticking out), slightly asymmetric for a side part.
   const hairTop: ViewStyle | null =
     t.hairStyle === 'buzz'
-      ? abs(cx - headW / 2, headTop, headW, headH * 0.28, { backgroundColor: t.hair, borderTopLeftRadius: headW / 2, borderTopRightRadius: headW / 2, opacity: 0.85 })
-      : t.hairStyle === 'side'
-        ? abs(cx - headW / 2 - W * 0.01, headTop - W * 0.03, headW + W * 0.02, headH * 0.4, { backgroundColor: t.hair, borderTopLeftRadius: headW * 0.6, borderTopRightRadius: headW * 0.35, borderBottomLeftRadius: headW * 0.1 })
-        : abs(cx - headW / 2 - W * 0.015, headTop - W * 0.035, headW + W * 0.03, headH * 0.42, { backgroundColor: t.hair, borderTopLeftRadius: headW * 0.55, borderTopRightRadius: headW * 0.55 });
-
-  const eyeY = headTop + headH * 0.5;
-  const eyeGap = headW * 0.2;
-  const eye = (dx: number) => abs(cx + dx - W * 0.012, eyeY, W * 0.024, W * 0.024, { backgroundColor: '#2E2A2B', borderRadius: W });
+      ? null
+      : abs(cx - headW * 0.53, headTop - W * 0.03, headW * 1.06, headH * 0.5, {
+          backgroundColor: c,
+          borderTopLeftRadius: headW * (t.hairStyle === 'side' ? 0.62 : 0.53),
+          borderTopRightRadius: headW * (t.hairStyle === 'side' ? 0.42 : 0.53),
+          borderBottomLeftRadius: headW * 0.2,
+          borderBottomRightRadius: headW * 0.2,
+        });
 
   return (
     <View style={[frame, { backgroundColor: t.backdrop }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {/* a faint diagonal sheen across the top half */}
+      <View style={abs(-W * 0.2, -H * 0.55, W * 1.4, H, { backgroundColor: '#FFFFFF', opacity: 0.035, transform: [{ rotate: '-18deg' }] })} />
+      {/* the gold mount sits behind the figure, so the sitter stands in front of the frame */}
+      {inset ? <View style={abs(inset, inset, W - inset * 2, H - inset * 2, { borderWidth: 1, borderColor: GOLD_RULE })} /> : null}
       {hairBack ? <View style={hairBack} /> : null}
-      {/* shoulders */}
-      <View style={abs(cx - W * 0.42, H - W * 0.34, W * 0.84, W * 0.5, { backgroundColor: t.shirt, borderTopLeftRadius: W * 0.3, borderTopRightRadius: W * 0.3 })} />
+      {/* shoulders: tailored and squared, like a jacket */}
+      <View style={abs(cx - W * 0.42, H - W * 0.33, W * 0.84, W * 0.5, { backgroundColor: c, borderTopLeftRadius: W * 0.1, borderTopRightRadius: W * 0.1 })} />
       {/* neck */}
-      <View style={abs(cx - W * 0.075, headTop + headH * 0.8, W * 0.15, W * 0.16, { backgroundColor: t.skin, borderRadius: W * 0.05 })} />
+      <View style={abs(cx - W * 0.07, headTop + headH * 0.75, W * 0.14, W * 0.2, { backgroundColor: c })} />
       {/* head */}
-      <View style={abs(cx - headW / 2, headTop, headW, headH, { backgroundColor: t.skin, borderRadius: headW / 2 })} />
-      {t.beard ? (
-        <View style={abs(cx - headW * 0.4, headTop + headH * 0.66, headW * 0.8, headH * 0.34, { backgroundColor: t.hair, borderTopLeftRadius: headW * 0.12, borderTopRightRadius: headW * 0.12, borderBottomLeftRadius: headW * 0.4, borderBottomRightRadius: headW * 0.4, opacity: 0.55 })} />
-      ) : null}
+      <View style={abs(cx - headW / 2, headTop, headW, headH, { backgroundColor: c, borderRadius: headW / 2 })} />
       {hairTop ? <View style={hairTop} /> : null}
-      {t.hairStyle === 'bun' ? (
-        <View style={abs(cx - W * 0.08, headTop - W * 0.12, W * 0.16, W * 0.14, { backgroundColor: t.hair, borderRadius: W * 0.08 })} />
-      ) : null}
-      {/* face */}
-      <View style={eye(-eyeGap)} />
-      <View style={eye(eyeGap)} />
-      {t.glasses ? (
-        <>
-          <View style={abs(cx - eyeGap - W * 0.05, eyeY - W * 0.038, W * 0.1, W * 0.1, { borderRadius: W, borderWidth: Math.max(1, W * 0.008), borderColor: '#2E2A2B' })} />
-          <View style={abs(cx + eyeGap - W * 0.05, eyeY - W * 0.038, W * 0.1, W * 0.1, { borderRadius: W, borderWidth: Math.max(1, W * 0.008), borderColor: '#2E2A2B' })} />
-        </>
-      ) : null}
-      <View style={abs(cx - W * 0.045, eyeY + headH * 0.2, W * 0.09, W * 0.04, { borderBottomWidth: Math.max(1.5, W * 0.01), borderColor: t.beard ? '#F2E4DA' : '#9C5A4A', borderBottomLeftRadius: W * 0.05, borderBottomRightRadius: W * 0.05 })} />
-      {/* cheeks */}
-      <View style={abs(cx - eyeGap - W * 0.04, eyeY + headH * 0.12, W * 0.07, W * 0.04, { backgroundColor: '#E89A8A', borderRadius: W, opacity: t.beard ? 0 : 0.35 })} />
-      <View style={abs(cx + eyeGap - W * 0.03, eyeY + headH * 0.12, W * 0.07, W * 0.04, { backgroundColor: '#E89A8A', borderRadius: W, opacity: t.beard ? 0 : 0.35 })} />
+      {/* a smooth dark floor, built from thin stacked bands, so the bottom settles into the card */}
+      {Array.from({ length: 12 }, (_, i) => {
+        const h = H * 0.36 * ((12 - i) / 12);
+        return <View key={i} style={abs(0, H - h, W, h, { backgroundColor: '#000000', opacity: 0.045 })} />;
+      })}
+      {t.hairStyle === 'bun' ? <View style={abs(cx - W * 0.08, headTop - W * 0.12, W * 0.16, W * 0.14, { backgroundColor: c, borderRadius: W * 0.08 })} /> : null}
     </View>
   );
 }

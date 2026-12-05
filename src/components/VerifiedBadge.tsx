@@ -7,7 +7,7 @@ export function VerifiedBadge({ small }: { small?: boolean }) {
   return (
     <View
       accessibilityLabel="Verified with a selfie"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: colors.sageSoft, borderRadius: radius.pill, paddingHorizontal: small ? space.sm : space.md, paddingVertical: small ? 2 : 4 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: colors.sageSoft, borderRadius: radius.sm, paddingHorizontal: small ? space.sm : space.md, paddingVertical: small ? 2 : 4 }}
     >
       <Text style={{ color: colors.sage, fontFamily: fonts.sansBold, fontSize: small ? 11 : 13 }}>✓</Text>
       <Text style={{ color: colors.sage, fontFamily: fonts.sansMedium, fontSize: small ? 11 : 13 }}>Verified</Text>

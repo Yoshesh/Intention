@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -54,7 +55,7 @@ export function SelfieCamera({
     const blocked = !permission.canAskAgain;
     body = (
       <View style={s.ask}>
-        <Text style={s.askEmoji}>📷</Text>
+        <Ionicons name="camera-outline" size={48} color="#fff" style={s.askEmoji} />
         <Text style={[type.title, s.light, { textAlign: 'center' }]}>Let Intention use your camera</Text>
         <Text style={[type.body, s.dim, { textAlign: 'center', marginTop: space.sm }]}>
           {blocked
@@ -123,7 +124,7 @@ const s = StyleSheet.create({
   light: { color: '#fff' },
   dim: { color: 'rgba(255,255,255,0.75)' },
   ask: { padding: space.xl, alignItems: 'center', maxWidth: 420 },
-  askEmoji: { fontSize: 48, marginBottom: space.md },
+  askEmoji: { marginBottom: space.md },
   oval: { position: 'absolute', width: '68%', aspectRatio: 0.78, borderRadius: 999, borderWidth: 3, borderColor: 'rgba(255,255,255,0.85)', top: '16%' },
   prompt: { position: 'absolute', top: 72, left: space.xl, right: space.xl, alignItems: 'center', backgroundColor: 'rgba(30,26,27,0.55)', borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.lg },
   promptEmoji: { fontSize: 32 },

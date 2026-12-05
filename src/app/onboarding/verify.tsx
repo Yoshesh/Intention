@@ -51,7 +51,7 @@ export default function VerifyStep() {
     />
     <StepScaffold step="verify" title="Is it really you?" subtitle="A quick selfie keeps Intention honest. We compare it with your photos once, then throw it away.">
       {draft.verified ? (
-        <View style={[s.card, { backgroundColor: colors.sageSoft }]} accessibilityRole="summary">
+        <View style={[s.card, { borderColor: colors.sage }]} accessibilityRole="summary">
           <View style={s.tick}>
             <Text style={s.tickText}>✓</Text>
           </View>
@@ -77,7 +77,7 @@ export default function VerifyStep() {
           ) : (
             <>
               <Button
-                title="📷  Open camera"
+                title="Open camera"
                 variant="soft"
                 onPress={() => {
                   setResult(null);
@@ -120,10 +120,10 @@ export default function VerifyStep() {
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: space.xl, alignItems: 'center', marginBottom: space.lg },
+  card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.goldLine, borderRadius: radius.lg, padding: space.xl, alignItems: 'center', marginBottom: space.lg },
   emoji: { fontSize: 56, marginBottom: space.md },
   busy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.lg },
-  tick: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
+  tick: { width: 56, height: 56, borderRadius: 0, backgroundColor: colors.sage, alignItems: 'center', justifyContent: 'center', marginBottom: space.md },
   tickText: { color: colors.primaryText, fontSize: 28, fontFamily: fonts.sansBold },
   note: { textAlign: 'center', marginTop: space.md },
 });

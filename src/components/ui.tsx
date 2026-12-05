@@ -47,8 +47,8 @@ export function Title({ children, subtitle }: { children: ReactNode; subtitle?: 
 export function Section({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <View style={{ marginBottom: space.xl + 4 }}>
-      <Text style={type.label}>{label}</Text>
-      {hint ? <Text style={[type.small, { marginTop: 2 }]}>{hint}</Text> : null}
+      <Text style={type.eyebrow}>{label}</Text>
+      {hint ? <Text style={[type.small, { marginTop: 4 }]}>{hint}</Text> : null}
       <View style={{ marginTop: space.md }}>{children}</View>
     </View>
   );
@@ -85,16 +85,17 @@ export function Button({
         style,
       ]}
     >
-      <Text style={[styles.buttonText, { color: v.fg }]}>{title}</Text>
+      <Text style={[styles.buttonText, { color: v.fg }, variant === 'ghost' && styles.ghostText]}>{title}</Text>
     </Pressable>
   );
 }
 
 const buttonVariants: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.primary, fg: colors.primaryText, border: colors.primary },
-  soft: { bg: colors.primarySoft, fg: colors.primary, border: colors.primarySoft },
-  secondary: { bg: colors.card, fg: colors.ink, border: colors.border },
-  danger: { bg: colors.primarySoft, fg: colors.danger, border: colors.primarySoft },
+  // Outlined in gold: the quieter, tailored counterpart to the solid gold button.
+  soft: { bg: 'transparent', fg: colors.primary, border: colors.goldLine },
+  secondary: { bg: 'transparent', fg: colors.ink, border: colors.border },
+  danger: { bg: 'transparent', fg: colors.danger, border: colors.danger },
   ghost: { bg: 'transparent', fg: colors.muted, border: 'transparent' },
 };
 
@@ -164,7 +165,7 @@ export function Field(props: TextInputProps & { label?: string }) {
   const { label, style, ...rest } = props;
   return (
     <View style={{ marginBottom: space.xl }}>
-      {label ? <Text style={[type.label, { marginBottom: space.sm }]}>{label}</Text> : null}
+      {label ? <Text style={[type.eyebrow, { marginBottom: 2 }]}>{label}</Text> : null}
       <TextInput placeholderTextColor={colors.faint} style={[styles.input, style]} {...rest} />
     </View>
   );
@@ -224,7 +225,7 @@ export function Toggle({ label, value, onChange }: { label: string; value: boole
   );
 }
 
-/** Gentle step dots instead of a progress bar. */
+/** Thin step bars instead of a progress bar. */
 export function Progress({ step, total }: { step: number; total: number }) {
   return (
     <View style={styles.dots} accessibilityLabel={`Step ${step} of ${total}`}>
@@ -243,23 +244,24 @@ export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   scroll: { padding: space.xl, paddingBottom: space.xxl },
   footer: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.lg, gap: 2, backgroundColor: colors.bg },
-  button: { minHeight: 54, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },
-  buttonLift: { shadowColor: colors.primary, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
-  buttonText: { fontFamily: fonts.sansMedium, fontSize: 16 },
+  button: { minHeight: 54, borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xl },
+  buttonLift: {},
+  buttonText: { fontFamily: fonts.sansBold, fontSize: 13, letterSpacing: 2.2, textTransform: 'uppercase' },
+  ghostText: { fontFamily: fonts.sansMedium, fontSize: 12, letterSpacing: 1.8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { paddingHorizontal: space.lg, paddingVertical: 10, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
-  chipOn: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  chip: { paddingHorizontal: space.lg, paddingVertical: 10, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  chipOn: { backgroundColor: colors.primarySoft, borderColor: colors.gold },
   chipText: { fontFamily: fonts.sans, fontSize: 15, color: colors.ink },
   chipTextOn: { fontFamily: fonts.sansMedium, color: colors.primary },
-  input: { minHeight: 54, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: space.lg, fontFamily: fonts.sans, fontSize: 16, color: colors.ink, backgroundColor: colors.card },
+  input: { minHeight: 54, borderWidth: 0, borderBottomWidth: 1, borderColor: colors.goldLine, borderRadius: radius.md, paddingHorizontal: 2, fontFamily: fonts.sans, fontSize: 17, color: colors.ink, backgroundColor: 'transparent' },
   sliderHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10 },
-  box: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  boxOn: { backgroundColor: colors.sage, borderColor: colors.sage },
+  box: { width: 24, height: 24, borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.faint, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  boxOn: { backgroundColor: colors.gold, borderColor: colors.gold },
   tick: { color: colors.primaryText, fontSize: 14, fontFamily: fonts.sansBold },
   dots: { flexDirection: 'row', gap: 6, marginBottom: space.xl },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
-  dotDone: { backgroundColor: colors.primarySoft },
-  dotNow: { width: 22, backgroundColor: colors.primary },
+  dot: { flex: 1, height: 2, borderRadius: 0, backgroundColor: colors.border },
+  dotDone: { backgroundColor: colors.goldDeep },
+  dotNow: { backgroundColor: colors.primary },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, ...shadow },
 });

@@ -4,7 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { StepScaffold } from '../../components/StepScaffold';
 import { ChipGroup, Field, Section, Toggle, styles as ui } from '../../components/ui';
 import { useDraft } from '../../state/Draft';
-import { colors, space, type } from '../../theme';
+import { colors, radius, space, type } from '../../theme';
 
 const GENDERS = [
   { value: 'woman' as const, label: 'Woman' },
@@ -99,5 +99,5 @@ function DobInput({ value, onChange, placeholder, max, wide }: { value: string; 
 
 const s = StyleSheet.create({
   dobRow: { flexDirection: 'row', gap: space.sm },
-  pledge: { backgroundColor: colors.sageSoft, borderRadius: 22, padding: space.xl },
+  pledge: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, borderWidth: 1, borderColor: colors.goldLine },
 });

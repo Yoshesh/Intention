@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState as RNAppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -62,7 +63,7 @@ export default function MatchScreen() {
     return (
       <Screen>
         <View style={s.empty}>
-          <Text style={s.moon}>{resting ? '🌙' : '🌿'}</Text>
+          <Ionicons name={resting ? 'moon-outline' : 'compass-outline'} size={44} color={colors.gold} />
           <Text style={[type.title, { textAlign: 'center' }]}>{resting ? "That's all for today" : 'Still looking for you'}</Text>
           <Text style={[type.body, s.emptyText]}>
             {resting
@@ -101,7 +102,7 @@ export default function MatchScreen() {
         }}
       />
 
-      <Text style={[type.small, { marginBottom: space.md }]}>Today we'd like you to meet</Text>
+      <Text style={[type.eyebrow, { marginBottom: space.md }]}>Today we'd like you to meet</Text>
       <View style={s.card}>
         <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0] ?? currentMatch.photoUrl} size={cardWidth} aspect={1.05} style={{ borderRadius: 0 }} />
         <View style={s.cardBody}>
@@ -118,7 +119,7 @@ export default function MatchScreen() {
       </View>
 
       <View style={s.why}>
-        <Text style={[type.label, { color: colors.sage, marginBottom: space.xs }]}>
+        <Text style={[type.eyebrow, { marginBottom: space.sm }]}>
           {match.why?.[currentMatch.id] ? `Why we picked ${first}` : "Why we think you'll click"}
         </Text>
         <Text style={type.body}>{match.why?.[currentMatch.id] ?? whyYouClick(profile, currentMatch)}</Text>
@@ -164,12 +165,12 @@ export default function MatchScreen() {
 function PastMatches({ people }: { people: Profile[] }) {
   return (
     <View style={{ marginTop: space.xxl }}>
-      <Text style={[type.label, { marginBottom: space.xs }]}>Earlier matches</Text>
+      <Text style={[type.eyebrow, { marginBottom: space.xs }]}>Earlier matches</Text>
       <Text style={[type.small, { marginBottom: space.md }]}>People you've met here before. You've both moved on, so they won't come up again.</Text>
       <View style={s.pastList}>
         {people.map((p, i) => (
           <View key={p.id} style={[s.pastRow, i > 0 && s.pastDivider]}>
-            <Portrait id={p.id} gender={p.gender} photo={p.photos?.[0] ?? p.photoUrl} size={44} shape="circle" />
+            <Portrait id={p.id} gender={p.gender} photo={p.photos?.[0] ?? p.photoUrl} size={44} shape="square" />
             <View style={{ flex: 1 }}>
               <Text style={type.heading}>
                 {p.firstName}, {ageOn(p.birthdate)}
@@ -186,14 +187,13 @@ function PastMatches({ people }: { people: Profile[] }) {
 
 const s = StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: space.xxl * 1.5, gap: space.lg, paddingHorizontal: space.md },
-  moon: { fontSize: 52 },
   emptyText: { textAlign: 'center', color: colors.muted },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg + 4, overflow: 'hidden', ...shadow },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow, borderColor: colors.goldLine },
   cardBody: { padding: space.xl },
-  why: { backgroundColor: colors.sageSoft, borderRadius: radius.lg, padding: space.xl, marginTop: space.lg },
+  why: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.xl, marginTop: space.lg, borderLeftWidth: 2, borderLeftColor: colors.gold },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg },
-  fact: { backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: space.md + 2, paddingVertical: 7, borderWidth: 1, borderColor: colors.border },
-  factShared: { backgroundColor: colors.primarySoft, borderColor: colors.primarySoft },
+  fact: { backgroundColor: colors.card, borderRadius: radius.sm, paddingHorizontal: space.md + 2, paddingVertical: 7, borderWidth: 1, borderColor: colors.border },
+  factShared: { backgroundColor: colors.primarySoft, borderColor: colors.goldLine },
   factText: { fontFamily: fonts.sans, fontSize: 14, color: colors.ink },
   pastList: { backgroundColor: colors.card, borderRadius: radius.lg, ...shadow },
   pastRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },

@@ -40,13 +40,13 @@ export default function LocationStep() {
     <StepScaffold step="location" title="Where are you?" subtitle="We use your phone's real location to find someone close enough to meet for coffee.">
       <View style={{ marginBottom: space.xl }}>
         {draft.location ? (
-          <View style={{ backgroundColor: colors.sageSoft, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md }}>
-            <Text style={[type.heading, { color: colors.sage, textAlign: 'center' }]}>📍 {draft.location.city === UNKNOWN_PLACE ? 'Got your location' : `You're in ${draft.location.city}`}</Text>
+          <View style={{ backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md, borderLeftWidth: 2, borderLeftColor: colors.gold }}>
+            <Text style={[type.heading, { color: colors.sage, textAlign: 'center' }]}>{draft.location.city === UNKNOWN_PLACE ? 'Got your location' : `You're in ${draft.location.city}`}</Text>
             <Text style={[type.small, { textAlign: 'center', marginTop: 2 }]}>We'll keep this up to date each time you open Intention.</Text>
           </View>
         ) : null}
         <Button
-          title={busy ? 'Finding you…' : draft.location ? 'Check again' : '📍  Share my location'}
+          title={busy ? 'Finding you…' : draft.location ? 'Check again' : 'Share my location'}
           variant={draft.location ? 'ghost' : 'soft'}
           onPress={locate}
           disabled={busy}

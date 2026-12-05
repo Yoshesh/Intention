@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, fonts } from '../../../theme';
+import { colors, fonts, type } from '../../../theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -22,12 +22,12 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
         headerTitleAlign: 'left',
-        headerTitleStyle: { color: colors.ink, fontFamily: fonts.serif, fontSize: 22 },
+        headerTitleStyle: { ...type.header },
         sceneStyle: { backgroundColor: colors.bg },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.faint,
-        tabBarLabelStyle: { fontFamily: fonts.sansMedium, fontSize: 12 },
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, height: 70 + insets.bottom, paddingTop: 6, paddingBottom: insets.bottom + 6 },
+        tabBarLabelStyle: { fontFamily: fonts.sansBold, fontSize: 10, letterSpacing: 1.4, textTransform: 'uppercase' },
+        tabBarStyle: { backgroundColor: '#000000', borderTopColor: colors.goldLine, borderTopWidth: 1, height: 70 + insets.bottom, paddingTop: 6, paddingBottom: insets.bottom + 6 },
       }}
     >
       <Tabs.Screen name="matches" options={{ title: 'Matches', tabBarIcon: icon('heart', 'heart-outline') }} />
