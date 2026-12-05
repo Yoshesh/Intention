@@ -1,4 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -6,9 +8,13 @@ import { Portrait } from '../components/Portrait';
 import { Button, Field, Screen } from '../components/ui';
 import { DEMO_MODE } from '../data/demoPool';
 import { normalizeEmail, normalizePhone } from '../lib/contact';
+import { useGoogleSignIn } from '../lib/googleAuth';
 import { useAppState } from '../state/AppState';
 import { blankDraft, useDraft } from '../state/Draft';
 import { colors, fonts, radius, space, type } from '../theme';
+
+// Closes the Google sign-in popup on the web once it redirects back here.
+WebBrowser.maybeCompleteAuthSession();
 
 export default function SignIn() {
   const { signIn, profile, signInAsSample } = useAppState();
@@ -19,6 +25,27 @@ export default function SignIn() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const google = useGoogleSignIn();
+  const [googleError, setGoogleError] = useState<string | null>(null);
+
+  const continueWithGoogle = async () => {
+    setError(null);
+    setGoogleError(null);
+    const result = await google.signIn();
+    if (!result.ok) {
+      if (result.reason === 'not-configured') setGoogleError("Google sign-in isn't set up in this version of the app yet. Use your email or phone for now.");
+      else if (result.reason === 'failed') setGoogleError("We couldn't sign you in with Google. Please try again.");
+      return;
+    }
+    await signIn({ email: result.user.email, via: 'google' });
+    if (profile) {
+      router.replace('/matches');
+    } else {
+      // Google tells us their first name, so that's one less thing to type.
+      reset({ ...blankDraft(), firstName: result.user.givenName ?? '' });
+      router.replace('/onboarding/about');
+    }
+  };
 
   const submit = async () => {
     const login =
@@ -59,6 +86,28 @@ export default function SignIn() {
         <Text style={[type.body, { color: colors.muted, marginTop: space.md }]}>
           No swiping, no endless feed. Just someone who wants the same things you do.
         </Text>
+      </View>
+
+      <Pressable
+        onPress={continueWithGoogle}
+        disabled={google.busy}
+        style={({ pressed }) => [s.google, pressed && { opacity: 0.9 }, google.busy && { opacity: 0.6 }]}
+        accessibilityRole="button"
+        accessibilityLabel="Continue with Google"
+      >
+        <Ionicons name="logo-google" size={18} color="#1F1F1F" />
+        <Text style={s.googleText}>Continue with Google</Text>
+      </Pressable>
+      {googleError ? (
+        <Text style={[s.error, { marginTop: space.sm, marginBottom: 0 }]} accessibilityRole="alert">
+          {googleError}
+        </Text>
+      ) : null}
+
+      <View style={s.or}>
+        <View style={s.orLine} />
+        <Text style={s.orText}>or</Text>
+        <View style={s.orLine} />
       </View>
 
       <View style={s.switch} accessibilityRole="tablist">
@@ -159,6 +208,12 @@ const s = StyleSheet.create({
   wordmark: { fontFamily: fonts.display, fontSize: 40, lineHeight: 48, color: colors.gold, letterSpacing: 7 },
   rule: { width: 72, height: 1, backgroundColor: colors.gold, marginTop: space.sm, marginBottom: space.xs },
   tagline: { ...type.title, fontSize: 26, lineHeight: 33, marginTop: space.sm },
+  // Google's own button style: white, dark text, their mark on the left.
+  google: { minHeight: 54, borderRadius: radius.md, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.md },
+  googleText: { fontFamily: fonts.sansMedium, fontSize: 16, color: '#1F1F1F' },
+  or: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginVertical: space.xl },
+  orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  orText: { ...type.small, color: colors.faint },
   switch: { flexDirection: 'row', padding: 3, gap: 3, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, marginBottom: space.xl },
   switchOption: { flex: 1, minHeight: 40, borderRadius: radius.md - 3, alignItems: 'center', justifyContent: 'center' },
   switchOn: { backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.goldLine },

@@ -69,6 +69,8 @@ export interface Profile {
 export interface Account {
   email?: string;
   phone?: string;
+  /** Set when they signed in with their Google account rather than a password. */
+  via?: 'google';
   createdAt: string;
 }
 

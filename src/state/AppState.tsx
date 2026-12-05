@@ -28,7 +28,7 @@ interface AppState extends Omit<Persisted, 'ratings'> {
   /** True while the AI matchmaker is choosing today's match. */
   choosing: boolean;
   /** Signs in with an email address or a phone number, already checked and normalized. */
-  signIn(login: { email: string } | { phone: string }): Promise<void>;
+  signIn(login: { email: string; via?: 'google' } | { phone: string }): Promise<void>;
   /** Demo only: sign in as the built-in sample member. */
   signInAsSample(): void;
   signOut(): Promise<void>;

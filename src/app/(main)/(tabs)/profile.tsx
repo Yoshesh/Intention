@@ -61,7 +61,7 @@ export default function ProfileScreen() {
         ))}
       </View>
 
-      <Text style={[type.small, { marginTop: space.xxl, marginBottom: space.md, textAlign: 'center' }]}>Signed in as {account?.email ?? account?.phone}</Text>
+      <Text style={[type.small, { marginTop: space.xxl, marginBottom: space.md, textAlign: 'center' }]}>Signed in as {account?.email ?? account?.phone}{account?.via === 'google' ? ' with Google' : ''}</Text>
       <Button title="Start over" variant="ghost" onPress={() => setConfirmReset(true)} />
       <ConfirmDialog
         visible={confirmReset}
