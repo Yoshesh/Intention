@@ -1,17 +1,15 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * Extends app.json. When Google client IDs are set, the app also answers to each one's reversed
- * scheme (com.googleusercontent.apps.<id>), which is where Google sends native sign-ins back to.
+ * Extends app.json. When an iOS Google client ID is set, adds Google's native sign-in plugin with
+ * that ID's reversed URL scheme (com.googleusercontent.apps.<id>), which iOS needs to return to the app.
+ * Android needs no config here: Google matches it by package name and signing certificate.
  */
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const googleSchemes = [process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID, process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID]
-    .map((id) => id?.trim())
-    .filter((id): id is string => !!id)
-    .map((id) => id.split('.').reverse().join('.'));
-  const base = Array.isArray(config.scheme) ? config.scheme : config.scheme ? [config.scheme] : [];
-  return {
-    ...(config as ExpoConfig),
-    scheme: googleSchemes.length ? [...new Set([...base, ...googleSchemes])] : config.scheme,
-  };
+  const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
+  const plugins = [...(config.plugins ?? [])];
+  if (iosClientId) {
+    plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme: iosClientId.split('.').reverse().join('.') }]);
+  }
+  return { ...(config as ExpoConfig), plugins };
 };

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { normalizeEmail } from '../lib/contact';
-import type { GoogleUser } from '../lib/googleAuth';
+import type { GoogleUser } from '../lib/googleUser';
 import { colors, radius, space, type } from '../theme';
 import { Button, Field } from './ui';
 

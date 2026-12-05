@@ -9,7 +9,8 @@ import { Portrait } from '../components/Portrait';
 import { Button, Field, Screen } from '../components/ui';
 import { DEMO_MODE } from '../data/demoPool';
 import { normalizeEmail, normalizePhone } from '../lib/contact';
-import { useGoogleSignIn, type GoogleUser } from '../lib/googleAuth';
+import { useGoogleSignIn } from '../lib/googleAuth';
+import type { GoogleUser } from '../lib/googleUser';
 import { useAppState } from '../state/AppState';
 import { blankDraft, useDraft } from '../state/Draft';
 import { colors, fonts, radius, space, type } from '../theme';
@@ -37,8 +38,14 @@ export default function SignIn() {
     if (!google.configured && DEMO_MODE) return setGooglePreview(true);
     const result = await google.signIn();
     if (!result.ok) {
-      if (result.reason === 'not-configured') setGoogleError("Google sign-in isn't set up in this version of the app yet. Use your email or phone for now.");
-      else if (result.reason === 'failed') setGoogleError("We couldn't sign you in with Google. Please try again.");
+      const message: Record<typeof result.reason, string | null> = {
+        cancelled: null,
+        'not-configured': "Google sign-in isn't set up in this version of the app yet. Use your email or phone for now.",
+        'needs-dev-build': "Google sign-in needs the full app build; it isn't available in Expo Go. Use your email or phone for now.",
+        'no-play-services': 'Google sign-in needs Google Play services on this phone. Use your email or phone instead.',
+        failed: "We couldn't sign you in with Google. Please try again.",
+      };
+      setGoogleError(message[result.reason]);
       return;
     }
     await finishGoogle(result.user);
