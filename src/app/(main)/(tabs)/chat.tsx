@@ -1,12 +1,12 @@
-import { Redirect, Stack } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useNavigation } from 'expo-router';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { sharedInterests } from '../../lib/matching';
-import { Portrait } from '../../components/Portrait';
-import { useAppState } from '../../state/AppState';
-import { colors, fonts, radius, space, type } from '../../theme';
+import { Portrait } from '../../../components/Portrait';
+import { Button } from '../../../components/ui';
+import { sharedInterests } from '../../../lib/matching';
+import { useAppState } from '../../../state/AppState';
+import { colors, fonts, radius, space, type } from '../../../theme';
 
 /** Conversation starters that go deeper than "hey". */
 function starters(mine: string[], theirs: string[]): string[] {
@@ -16,12 +16,40 @@ function starters(mine: string[], theirs: string[]): string[] {
   return out.slice(0, 3);
 }
 
+/** The Chat tab: your conversation with today's match. */
 export default function Chat() {
-  const { profile, currentMatch, match, sendMessage } = useAppState();
+  const { profile, currentMatch, match, sendMessage, choosing } = useAppState();
   const [text, setText] = useState('');
   const list = useRef<FlatList>(null);
+  const navigation = useNavigation();
 
-  if (!profile || !currentMatch) return <Redirect href="/matches" />;
+  // The header shows who you're talking to.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerTitle: currentMatch
+        ? () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0]} size={32} shape="circle" />
+              <Text style={{ fontFamily: fonts.serif, fontSize: 21, color: colors.ink }}>{currentMatch.firstName}</Text>
+            </View>
+          )
+        : 'Chat',
+    });
+  }, [navigation, currentMatch]);
+
+  if (!profile) return null;
+  if (!currentMatch) {
+    return (
+      <View style={[s.empty, { backgroundColor: colors.bg, alignItems: 'center', paddingHorizontal: space.xl }]}>
+        <Text style={{ fontSize: 44 }}>💬</Text>
+        <Text style={[type.title, { textAlign: 'center', fontSize: 26 }]}>{choosing ? 'Finding someone for you…' : 'No one to talk to yet'}</Text>
+        <Text style={[type.small, { textAlign: 'center', marginBottom: space.lg }]}>
+          {match.unmatchedToday ? 'Your next person arrives tomorrow. Your chat with them will be here.' : 'When you have a match, your conversation will be here.'}
+        </Text>
+        <Button title="Go to Matches" variant="soft" onPress={() => router.navigate('/matches')} style={{ alignSelf: 'stretch' }} />
+      </View>
+    );
+  }
   const messages = match.conversations[currentMatch.id] ?? [];
 
   const send = (body = text) => {
@@ -30,17 +58,7 @@ export default function Chat() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['bottom']}>
-      <Stack.Screen
-        options={{
-          headerTitle: () => (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0]} size={32} shape="circle" />
-              <Text style={{ fontFamily: fonts.serif, fontSize: 19, color: colors.ink }}>{currentMatch.firstName}</Text>
-            </View>
-          ),
-        }}
-      />
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={100}>
         <FlatList
           ref={list}
@@ -89,7 +107,7 @@ export default function Chat() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 

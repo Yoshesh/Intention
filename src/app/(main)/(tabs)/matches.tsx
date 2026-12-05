@@ -79,7 +79,6 @@ export default function MatchScreen() {
   const first = currentMatch.firstName;
   const km = Math.round(distanceKm(profile.location, currentMatch.location));
   const relaxed = !isMutualFit(profile, currentMatch);
-  const messages = match.conversations[currentMatch.id] ?? [];
   const facts = [
     KIDS_ON_PROFILE[currentMatch.lifestyle.kids],
     currentMatch.lifestyle.religion,
@@ -88,14 +87,7 @@ export default function MatchScreen() {
   ].filter(Boolean) as string[];
 
   return (
-    <Screen
-      footer={
-        <>
-          <Button title={messages.length ? `Back to your chat with ${first}` : `Say hi to ${first}`} onPress={() => router.push('/chat')} />
-          <Button title="Not for me" variant="ghost" onPress={() => setLetGo(true)} />
-        </>
-      }
-    >
+    <Screen>
       <ConfirmDialog
         visible={letGo}
         title={`Let ${first} go?`}
@@ -141,7 +133,7 @@ export default function MatchScreen() {
                   : age < minAge
                     ? `${minAge - age} ${minAge - age === 1 ? 'year' : 'years'} younger than you asked for, but `
                     : 'Not a perfect fit on paper, but ';
-              return `${ages}the closest person to you today. Your must-haves still apply.`;
+              return `${ages}the closest person to you today.`;
             })()}
           </Text>
         ) : null}
@@ -160,7 +152,10 @@ export default function MatchScreen() {
         ))}
       </View>
 
-      <Text style={[type.small, { marginTop: space.xl, textAlign: 'center' }]}>No rush. {first} stays until one of you moves on.</Text>
+      <Text style={[type.small, { marginTop: space.xl, textAlign: 'center' }]}>
+        No rush. {first} stays until one of you moves on. Your conversation is in the Chat tab.
+      </Text>
+      <Button title="Not for me" variant="ghost" onPress={() => setLetGo(true)} style={{ marginTop: space.sm }} />
       {earlier}
     </Screen>
   );

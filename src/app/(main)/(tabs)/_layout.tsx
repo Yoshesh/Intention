@@ -31,6 +31,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="matches" options={{ title: 'Matches', tabBarIcon: icon('heart', 'heart-outline') }} />
+      <Tabs.Screen name="chat" options={{ title: 'Chat', tabBarIcon: icon('chatbubbles', 'chatbubbles-outline') }} />
       <Tabs.Screen name="tips" options={{ title: 'Tips', tabBarIcon: icon('sparkles', 'sparkles-outline') }} />
       <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
     </Tabs>

@@ -12,7 +12,6 @@ export default function MainLayout() {
   return (
     <Stack screenOptions={stackScreenOptions}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="chat" options={{ title: '' }} />
     </Stack>
   );
 }
