@@ -5,7 +5,7 @@
  *   npm start
  *
  * POST /photos/analyze   { image, mediaType }
- *   → { accepted, reason?, score }            real photo of one adult, face visible; hidden looks score
+ *   → { accepted, reason?, score }            real photo of one person (not clearly a minor), face visible; hidden looks score
  * POST /verify/selfie    { selfie: {data, mediaType}, challenge, photos: [{data, mediaType}] }
  *   → { status: 'verified' | 'failed' | 'unavailable', reason? }
  * POST /profile/tips     { profile: {...}, photos: [{data, mediaType}] }

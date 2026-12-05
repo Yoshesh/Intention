@@ -26,7 +26,7 @@ export const photoAnalysisEnabled = apiEnabled;
 export async function checkPhoto(base64: string, mediaType: string): Promise<PhotoCheck> {
   if (!apiEnabled) {
     // Inside Claude (the web preview), ask Claude directly. Elsewhere with no server, accept unchecked.
-    const asked = await askClaude<PhotoAnswer>(PHOTO_PROMPT, [{ data: base64, mediaType }], 'quick');
+    const asked = await askClaude<PhotoAnswer>(PHOTO_PROMPT, [{ data: base64, mediaType }], 'default');
     return asked.ok ? photoVerdict(asked.value) : { accepted: true, score: null };
   }
   const body = await post<PhotoCheck>('/photos/analyze', { image: base64, mediaType });

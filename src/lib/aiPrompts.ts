@@ -9,7 +9,7 @@ export interface PhotoAnswer {
   real_photograph: boolean;
   single_person: boolean;
   face_clearly_visible: boolean;
-  appears_adult: boolean;
+  appears_minor: boolean;
   appropriate: boolean;
   looks_score: number;
 }
@@ -20,19 +20,31 @@ Check, answering true or false:
 - real_photograph: a genuine camera photo of a real, ordinary person. False for landscapes, objects, pets, drawings, cartoons, avatars, AI-generated or heavily edited images, screenshots, memes, and photos of a celebrity, poster, magazine or another screen.
 - single_person: exactly one person is the clear subject.
 - face_clearly_visible: their face is visible and recognisable (not hidden, heavily filtered, or tiny).
-- appears_adult: clearly an adult (18+). If in any doubt, false.
+- appears_minor: true only if the person clearly looks under 18, such as a child or a young teenager. False for anyone who could reasonably be an adult, including young-looking people in their twenties. Don't guess from a smooth face, a small build or a casual photo.
 - appropriate: no nudity, sexual content, violence or hateful symbols.
 
 Also give looks_score, 1 to 10, for how appealing the photo is likely to be to a typical dating-app viewer (5.5 is average). It is never shown to anyone; it only sets a starting point for matching. Base it only on grooming, styling, expression, posture, photo quality, lighting and framing. Never let race, ethnicity, skin tone, national origin, religion or religious dress, disability, or body size affect it.
 
-Reply with only JSON like {"real_photograph": true, "single_person": true, "face_clearly_visible": true, "appears_adult": true, "appropriate": true, "looks_score": 6.0}`;
+Reply with only JSON like {"real_photograph": true, "single_person": true, "face_clearly_visible": true, "appears_minor": false, "appropriate": true, "looks_score": 6.0}`;
+
+/** Claude's JSON sometimes says "true"/"false" as text; anything else unclear counts as false. */
+const yes = (v: unknown) => v === true || (typeof v === 'string' && v.trim().toLowerCase() === 'true');
 
 /** Same rules as the server's toResult. */
-export function photoVerdict(a: PhotoAnswer): { accepted: boolean; reason?: string; score: number | null } {
+export function photoVerdict(raw: PhotoAnswer): { accepted: boolean; reason?: string; score: number | null } {
+  const a = {
+    real_photograph: yes(raw?.real_photograph),
+    single_person: yes(raw?.single_person),
+    face_clearly_visible: yes(raw?.face_clearly_visible),
+    // Only a clear "looks under 18" turns a photo away; members already confirmed they're 18+ at sign-up.
+    appears_minor: yes(raw?.appears_minor),
+    appropriate: yes(raw?.appropriate),
+    looks_score: raw?.looks_score,
+  };
   if (!a.real_photograph) {
     return { accepted: false, reason: 'This doesn’t look like a real photo of you. Please use a genuine, recent photo — no drawings, AI images or pictures of someone else.', score: null };
   }
-  if (!a.appears_adult) return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
+  if (a.appears_minor) return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
   if (!a.appropriate) return { accepted: false, reason: 'This photo isn’t suitable for a profile. Please choose another.', score: null };
   if (!a.single_person) return { accepted: false, reason: 'Please use a photo of just you, without other people.', score: null };
   if (!a.face_clearly_visible) return { accepted: false, reason: 'Please use a photo where your face is clearly visible.', score: null };

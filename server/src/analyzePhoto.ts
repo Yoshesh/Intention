@@ -4,7 +4,7 @@ import { client, MODEL, type AllowedType } from './claude.js';
 
 const SYSTEM = `You review photos uploaded to Intention, a dating app for people seeking serious relationships.
 
-For each photo, first check that it can be used as a profile photo: a genuine photograph of a real person (not a drawing, AI-generated image, screenshot, or a picture of a celebrity or of another screen), exactly one person, face clearly visible, clearly an adult, and appropriate.
+For each photo, first check that it can be used as a profile photo: a genuine photograph of a real person (not a drawing, AI-generated image, screenshot, or a picture of a celebrity or of another screen), exactly one person, face clearly visible, not someone who clearly looks under 18, and appropriate. Members have already confirmed they are 18 or older, so young-looking adults are fine.
 
 Then give a looks score from 1 to 10 for how appealing the photo is likely to be to a typical dating-app viewer. The score is never shown to anyone; it only sets a starting point for matching people with similar scores, and it is quickly replaced by how real conversations go. 5.5 is average; use the full range.
 

@@ -9,7 +9,11 @@ export const PhotoAssessment = z.object({
     ),
   single_person: z.boolean().describe('Exactly one person is the clear subject of the photo.'),
   face_clearly_visible: z.boolean().describe("The person's face is visible and recognisable (not hidden, heavily filtered, or tiny)."),
-  appears_adult: z.boolean().describe('The person clearly appears to be an adult (18+). If in any doubt, false.'),
+  appears_minor: z
+    .boolean()
+    .describe(
+      "True only if the person clearly looks under 18, such as a child or a young teenager. False for anyone who could reasonably be an adult, including young-looking people in their twenties. Do not guess from a smooth face, a small build or a casual photo.",
+    ),
   appropriate: z.boolean().describe('No nudity, sexual content, violence, weapons pointed at camera, or hateful symbols.'),
   looks_score: z
     .number()
@@ -30,7 +34,7 @@ export function toResult(a: PhotoAssessment): PhotoResult {
   if (!a.real_photograph) {
     return { accepted: false, reason: 'This doesn’t look like a real photo of you. Please use a genuine, recent photo — no drawings, AI images or pictures of someone else.', score: null };
   }
-  if (!a.appears_adult) {
+  if (a.appears_minor) {
     return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
   }
   if (!a.appropriate) {
