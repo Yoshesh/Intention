@@ -15,3 +15,15 @@ export function pageCanUseLiveCamera(): boolean {
   const policy = doc.permissionsPolicy ?? doc.featurePolicy;
   return policy ? policy.allowsFeature('camera') : true;
 }
+
+/**
+ * On the web, whether a photo input can open the camera app directly. Phone browsers honour the
+ * `capture` hint; computer browsers ignore it and show a file picker, which isn't a live selfie.
+ */
+export function canOpenCameraApp(): boolean {
+  if (Platform.OS !== 'web' || typeof navigator === 'undefined') return true;
+  const ua = navigator.userAgent ?? '';
+  // iPadOS reports itself as a Mac, but has touch.
+  const touchMac = /Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1;
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || touchMac;
+}

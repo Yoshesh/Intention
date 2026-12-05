@@ -7,7 +7,7 @@ import { StepScaffold } from '../../components/StepScaffold';
 import { DEMO_MODE } from '../../data/demoPool';
 import { Button } from '../../components/ui';
 import { randomChallenge, verifySelfie, type VerificationResult } from '../../lib/verification';
-import { pageCanUseLiveCamera } from '../../lib/webCamera';
+import { canOpenCameraApp, pageCanUseLiveCamera } from '../../lib/webCamera';
 import { useDraft } from '../../state/Draft';
 import { colors, fonts, radius, space, type } from '../../theme';
 
@@ -32,6 +32,8 @@ export default function VerifyStep() {
   const takeWithCameraApp = async () => {
     setResult(null);
     setNoCamera(false);
+    // On a computer this would only open a file picker, which isn't a live selfie.
+    if (!canOpenCameraApp()) return setNoCamera(true);
     const shot = await ImagePicker.launchCameraAsync({ cameraType: ImagePicker.CameraType.front, quality: 0.5, base64: true });
     const asset = shot.canceled ? null : shot.assets[0];
     if (!asset) return;
@@ -107,6 +109,9 @@ export default function VerifyStep() {
                 variant="soft"
                 onPress={openCamera}
               />
+              {Platform.OS === 'web' && !pageCanUseLiveCamera() && canOpenCameraApp() ? (
+                <Text style={[type.small, { textAlign: 'center', marginTop: space.sm }]}>Opens your camera app. If your files show instead, choose Camera or Take Photo.</Text>
+              ) : null}
               <Pressable onPress={() => setChallenge((c) => randomChallenge(c.id))} style={{ alignSelf: 'center', padding: space.md }} accessibilityRole="button">
                 <Text style={{ color: colors.muted, fontFamily: fonts.sansMedium }}>Try a different pose</Text>
               </Pressable>
@@ -116,11 +121,13 @@ export default function VerifyStep() {
           {noCamera ? (
             <>
               <Text style={[type.body, { color: colors.danger, textAlign: 'center' }]} accessibilityRole="alert">
-                {Platform.OS === 'web'
-                  ? 'Your browser didn’t let this page start the live camera. You can take the selfie with your camera app instead.'
-                  : 'We couldn’t start your camera. Close other apps using it and try again.'}
+                {Platform.OS !== 'web'
+                  ? 'We couldn’t start your camera. Close other apps using it and try again.'
+                  : canOpenCameraApp()
+                    ? 'Your browser didn’t let this page start the live camera. You can take the selfie with your camera app instead.'
+                    : 'This page can’t reach your computer’s camera. Open Intention on your phone to take the selfie.'}
               </Text>
-              {Platform.OS === 'web' ? <Button title="Take selfie with camera app" onPress={takeWithCameraApp} /> : null}
+              {Platform.OS === 'web' && canOpenCameraApp() ? <Button title="Take selfie with camera app" onPress={takeWithCameraApp} /> : null}
             </>
           ) : null}
           {noCamera && DEMO_MODE && Platform.OS === 'web' && !draft.verifyLater ? (
