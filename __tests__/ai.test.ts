@@ -18,8 +18,10 @@ describe('the web preview reaches the same verdicts as the server', () => {
       for (const person_count of [0, 1, 2]) {
         for (const same_person_as_others of ['yes', 'unsure', 'clearly_not'] as const) {
           for (const others of [false, true]) {
-            const answer = { ...a, person_count, same_person_as_others, looks_score: 6.27 };
-            expect(photoVerdict(answer, others)).toEqual(toResult(answer, others));
+            for (const main of [false, true]) {
+              const answer = { ...a, person_count, same_person_as_others, looks_score: 6.27 };
+              expect(photoVerdict(answer, others, main)).toEqual(toResult(answer, others, main));
+            }
           }
         }
       }
@@ -40,10 +42,12 @@ describe('the web preview reaches the same verdicts as the server', () => {
     const { appears_minor: _, ...noAge } = fine;
     expect(photoVerdict(noAge as never).accepted).toBe(true);
   });
-  it('accepts a full-body shot without a visible face, as long as it is not the first photo', () => {
+  it('accepts a full-body shot without a visible face, except as the main photo', () => {
     const body = { real_photograph: true, person_count: 1, face_visible: false, appears_minor: false, appropriate: true, published_image: false, same_person_as_others: 'unsure' as const, duplicate_of_other: false, looks_score: 6 };
     expect(photoVerdict(body, true).accepted).toBe(true);
-    expect(photoVerdict(body, false)).toMatchObject({ accepted: false, reason: expect.stringMatching(/first photo/) });
+    expect(photoVerdict(body, false)).toMatchObject({ accepted: false, reason: expect.stringMatching(/main photo/) });
+    // Swapping in a new main photo while other photos are already up still needs a face.
+    expect(photoVerdict(body, true, true)).toMatchObject({ accepted: false, reason: expect.stringMatching(/main photo/) });
   });
   it('turns away a photo that clearly shows a minor', () => {
     const kid = { real_photograph: true, person_count: 1, face_visible: true, appears_minor: true, appropriate: true, published_image: false, same_person_as_others: 'yes' as const, duplicate_of_other: false, looks_score: 5 };

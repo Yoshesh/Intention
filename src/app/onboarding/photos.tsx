@@ -7,12 +7,20 @@ import { checkPhoto } from '../../lib/photoAnalysis';
 import { MAX_PHOTOS, useDraft } from '../../state/Draft';
 import { colors, fonts, radius, space, type } from '../../theme';
 
+type Slot = 'main' | 'more';
+
+/**
+ * The main photo (photos[0]) is the one matches see first and must show the member's face.
+ * "More photos" can be anything real of them: full-body, doing something, face optional.
+ */
 export default function PhotosStep() {
   const { draft, update } = useDraft();
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState<Slot | null>(null);
+  const [notice, setNotice] = useState<{ slot: Slot; text: string } | null>(null);
+  const main = draft.photos[0] ?? null;
+  const more = draft.photos.slice(1);
 
-  const add = async () => {
+  const add = async (slot: Slot) => {
     setNotice(null);
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -24,78 +32,117 @@ export default function PhotosStep() {
     if (result.canceled || !result.assets[0]?.base64) return;
     const asset = result.assets[0];
     const mediaType = asset.mimeType ?? 'image/jpeg';
-    setBusy(true);
+    // A new main photo is compared with the other photos; an extra one with all of them.
+    const replacingMain = slot === 'main' && !!main;
+    const existing = replacingMain ? more : draft.photos;
+    setBusy(slot);
     try {
-      const check = await checkPhoto(asset.base64!, mediaType, draft.photos);
+      const check = await checkPhoto(asset.base64!, mediaType, existing, { main: slot === 'main' });
       if (!check.accepted) {
-        setNotice(check.reason ?? "We couldn't use that photo. Try one where only you are in it and your face is clear.");
+        setNotice({ slot, text: check.reason ?? "We couldn't use that photo. Try one where only you are in it." });
         return;
       }
       const uri = `data:${mediaType};base64,${asset.base64}`;
-      update((d) => ({ photos: [...d.photos, uri], photoScores: [...d.photoScores, check.score], verified: false }));
+      update((d) =>
+        replacingMain
+          ? { photos: [uri, ...d.photos.slice(1)], photoScores: [check.score, ...d.photoScores.slice(1)], verified: false }
+          : { photos: [...d.photos, uri], photoScores: [...d.photoScores, check.score], verified: false },
+      );
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const remove = (i: number) =>
     update((d) => ({ photos: d.photos.filter((_, j) => j !== i), photoScores: d.photoScores.filter((_, j) => j !== i), verified: false }));
 
-  const slots = Array.from({ length: MAX_PHOTOS }, (_, i) => draft.photos[i] ?? null);
+  const moreSlots = Array.from({ length: MAX_PHOTOS - 1 }, (_, i) => more[i] ?? null);
 
   return (
-    <StepScaffold
-      step="photos"
-      title="Let them see you"
-      subtitle="A few recent photos where you look like you. Natural light and a real smile go a long way."
-    >
-      <View style={s.grid}>
-        {slots.map((uri, i) =>
+    <StepScaffold step="photos" title="Let them see you" subtitle="Real, recent photos of you. Natural light and a real smile go a long way.">
+      <Text style={type.label}>Main photo</Text>
+      <Text style={[type.small, { marginTop: 2, marginBottom: space.md }]}>The first thing your match sees, so make sure your face is clear.</Text>
+      {main ? (
+        <View style={[s.mainSlot]}>
+          <Image source={{ uri: main }} style={s.photo} accessibilityLabel="Main photo" />
+          {more.length ? (
+            // With other photos up, the main one is swapped rather than removed, so there's always a face first.
+            <Pressable onPress={() => add('main')} disabled={!!busy} style={s.change} accessibilityRole="button" accessibilityLabel="Change main photo">
+              {busy === 'main' ? <ActivityIndicator color={colors.primary} /> : <Text style={s.changeText}>Change</Text>}
+            </Pressable>
+          ) : (
+            <Pressable onPress={() => remove(0)} style={s.remove} accessibilityRole="button" accessibilityLabel="Remove main photo" hitSlop={8}>
+              <Text style={s.removeText}>×</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : (
+        <Pressable onPress={() => add('main')} disabled={!!busy} style={[s.mainSlot, s.empty]} accessibilityRole="button" accessibilityLabel="Add your main photo">
+          {busy === 'main' ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <>
+              <Text style={s.plus}>+</Text>
+              <Text style={[type.small, { color: colors.primary }]}>Add a photo of your face</Text>
+            </>
+          )}
+        </Pressable>
+      )}
+
+      {notice?.slot === 'main' ? <Notice text={notice.text} /> : null}
+
+      <Text style={[type.label, { marginTop: space.xl }]}>More photos</Text>
+      <Text style={[type.small, { marginTop: 2, marginBottom: space.md }]}>Optional. Full-body, out doing something you love: your face doesn't need to show.</Text>
+      <View style={s.row}>
+        {moreSlots.map((uri, i) =>
           uri ? (
             <View key={i} style={s.slot}>
-              <Image source={{ uri }} style={s.photo} accessibilityLabel={i === 0 ? 'Main photo' : `Photo ${i + 1}`} />
-              {i === 0 ? <Text style={s.mainTag}>First photo</Text> : null}
-              <Pressable onPress={() => remove(i)} style={s.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} hitSlop={8}>
+              <Image source={{ uri }} style={s.photo} accessibilityLabel={`Photo ${i + 2}`} />
+              <Pressable onPress={() => remove(i + 1)} style={s.remove} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 2}`} hitSlop={8}>
                 <Text style={s.removeText}>×</Text>
               </Pressable>
             </View>
           ) : (
             <Pressable
               key={i}
-              onPress={add}
-              disabled={busy || i !== draft.photos.length}
-              style={[s.slot, s.empty, i !== draft.photos.length && { opacity: 0.5 }]}
+              onPress={() => add('more')}
+              disabled={!!busy || !main || i !== more.length}
+              style={[s.slot, s.empty, (!main || i !== more.length) && { opacity: 0.45 }]}
               accessibilityRole="button"
               accessibilityLabel="Add a photo"
             >
-              {busy && i === draft.photos.length ? (
-                <ActivityIndicator color={colors.primary} />
-              ) : (
-                <Text style={s.plus}>+</Text>
-              )}
+              {busy === 'more' && i === more.length ? <ActivityIndicator color={colors.primary} /> : <Text style={s.plus}>+</Text>}
             </Pressable>
           ),
         )}
       </View>
-      {notice ? (
-        <Text style={[type.body, { color: colors.danger, marginTop: space.lg }]} accessibilityRole="alert">
-          {notice}
-        </Text>
-      ) : null}
+      {!main ? <Text style={[type.small, { marginTop: space.sm }]}>Add your main photo first.</Text> : null}
+      {notice?.slot === 'more' ? <Notice text={notice.text} /> : null}
+
       <Text style={[type.small, { marginTop: space.xl }]}>
-        Real, recent photos of just you. Start with one that shows your face; after that, full-body and doing-something shots are great too. Drawings, AI images, group shots and photos of anyone else can't be used. Next, a quick selfie confirms they're you.
+        Only real photos of just you. Pictures from the internet, drawings, AI images, group shots and photos of anyone else can't be used. Next, a quick selfie confirms they're you.
       </Text>
     </StepScaffold>
   );
 }
 
+function Notice({ text }: { text: string }) {
+  return (
+    <Text style={[type.body, { color: colors.danger, marginTop: space.md, textAlign: 'center' }]} accessibilityRole="alert">
+      {text}
+    </Text>
+  );
+}
+
 const s = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  slot: { width: '47%', aspectRatio: 4 / 5, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.card },
-  empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  mainSlot: { width: '72%', alignSelf: 'center', aspectRatio: 4 / 5, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.goldLine },
+  row: { flexDirection: 'row', gap: space.md },
+  slot: { flex: 1, aspectRatio: 4 / 5, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.card },
+  empty: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', gap: space.xs },
   photo: { width: '100%', height: '100%' },
   plus: { fontSize: 36, color: colors.primary, fontFamily: fonts.sans },
-  mainTag: { position: 'absolute', left: 8, bottom: 8, backgroundColor: colors.card, color: colors.ink, fontSize: 12, fontFamily: fonts.sansMedium, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, overflow: 'hidden' },
+  change: { position: 'absolute', right: 10, bottom: 10, minWidth: 84, height: 36, borderRadius: radius.pill, backgroundColor: 'rgba(12,11,9,0.75)', borderWidth: 1, borderColor: colors.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md },
+  changeText: { color: colors.gold, fontFamily: fonts.sansMedium, fontSize: 14 },
   remove: { position: 'absolute', right: 6, top: 6, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(31,26,36,0.6)', alignItems: 'center', justifyContent: 'center' },
   removeText: { color: '#fff', fontSize: 20, lineHeight: 22, fontFamily: fonts.sansMedium },
 });

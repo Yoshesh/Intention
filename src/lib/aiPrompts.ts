@@ -69,7 +69,7 @@ export const PUBLISHED_REASON =
   'This looks like a photo from the internet, not one of yours. Please use a personal photo of you that isn’t published online.';
 export const NOT_SAME_REASON = 'This looks like a different person from your other photos. Every photo on your profile has to be you.';
 export const NO_PERSON_REASON = 'We couldn’t see anyone in this photo. Please use a photo of you.';
-export const FIRST_PHOTO_FACE_REASON = 'For your first photo, use one where we can see your face. Full-body and activity shots are great after that.';
+export const MAIN_PHOTO_FACE_REASON = 'Your main photo needs to show your face. Full-body and activity shots can go in More photos.';
 export const DUPLICATE_REASON = 'You’ve already added this photo. Try a different one so your match sees more of you.';
 
 /** A count from Claude's JSON; when it's missing, assume one person rather than turn a photo away. */
@@ -79,7 +79,7 @@ function countOf(v: unknown): number {
 }
 
 /** Same rules as the server's toResult. */
-export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false): { accepted: boolean; reason?: string; score: number | null } {
+export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false, isMain = !hasOtherPhotos): { accepted: boolean; reason?: string; score: number | null } {
   const a = {
     real_photograph: yes(raw?.real_photograph),
     person_count: countOf(raw?.person_count),
@@ -100,8 +100,8 @@ export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false): { accept
   if (a.appears_minor) return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
   if (!a.appropriate) return { accepted: false, reason: 'This photo isn’t suitable for a profile. Please choose another.', score: null };
   if (a.person_count > 1) return { accepted: false, reason: 'Please use a photo of just you, without other people.', score: null };
-  // Only the first photo has to show their face; later ones can be full-body or activity shots.
-  if (!hasOtherPhotos && !a.face_visible) return { accepted: false, reason: FIRST_PHOTO_FACE_REASON, score: null };
+  // Only the main photo has to show their face; the others can be full-body or activity shots.
+  if (isMain && !a.face_visible) return { accepted: false, reason: MAIN_PHOTO_FACE_REASON, score: null };
   if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON, score: null };
   if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON, score: null };
   if (hasOtherPhotos && a.same_person_as_others === 'clearly_not') return { accepted: false, reason: NOT_SAME_REASON, score: null };

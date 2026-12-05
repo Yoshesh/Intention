@@ -7,7 +7,7 @@ const SYSTEM = `You review photos uploaded to Intention, a dating app for people
 
 The first image is a photo the member wants to add. Any further images are photos already on their profile.
 
-First check that the first image can be used as a profile photo: a genuine photograph of a real person (not a drawing, AI-generated image, screenshot, or a picture of a celebrity or of another screen), exactly one person, their face at least partly visible if it is their first photo (later photos may be full-body or activity shots where the face is small, turned away or hidden), not someone who clearly looks under 18, appropriate, a personal photo rather than a published one (press, red carpet, stage, magazine, promotional, stock, watermarked), not obviously a different person from their other photos (be generous: photos of one person vary a lot), and not the very same shot as one of them. Members have already confirmed they are 18 or older, so young-looking adults are fine. Never try to work out who anyone is; only compare the images with each other.
+First check that the first image can be used as a profile photo: a genuine photograph of a real person (not a drawing, AI-generated image, screenshot, or a picture of a celebrity or of another screen), exactly one person, their face at least partly visible if it is their main photo (their other photos may be full-body or activity shots where the face is small, turned away or hidden), not someone who clearly looks under 18, appropriate, a personal photo rather than a published one (press, red carpet, stage, magazine, promotional, stock, watermarked), not obviously a different person from their other photos (be generous: photos of one person vary a lot), and not the very same shot as one of them. Members have already confirmed they are 18 or older, so young-looking adults are fine. Never try to work out who anyone is; only compare the images with each other.
 
 Then give a looks score from 1 to 10 for how appealing the photo is likely to be to a typical dating-app viewer. The score is never shown to anyone; it only sets a starting point for matching people with similar scores, and it is quickly replaced by how real conversations go. 5.5 is average; use the full range.
 
@@ -20,7 +20,8 @@ If any check fails, still return your best looks_score, but the photo will not b
 
 export { ALLOWED_TYPES, type AllowedType } from './claude.js';
 
-export async function analyzePhoto(photo: ImageInput, others: ImageInput[] = []): Promise<PhotoResult> {
+/** `main`: this is the member's main photo, which must show their face. */
+export async function analyzePhoto(photo: ImageInput, others: ImageInput[] = [], main = others.length === 0): Promise<PhotoResult> {
   // Look the photo up on the web while Claude reviews it.
   const [web, response] = await Promise.all([
     findOnWeb(photo.data),
@@ -40,8 +41,8 @@ export async function analyzePhoto(photo: ImageInput, others: ImageInput[] = [])
             {
               type: 'text',
               text: others.length
-                ? `Review the first photo. The other ${others.length} ${others.length === 1 ? 'is' : 'are'} already on their profile.`
-                : 'Review this profile photo. There are no other photos on their profile yet.',
+                ? `Review the first photo${main ? ', which will be their main photo' : ''}. The other ${others.length} ${others.length === 1 ? 'is' : 'are'} already on their profile.`
+                : 'Review this photo, which will be their main photo. There are no other photos on their profile yet.',
             },
           ],
         },
@@ -59,5 +60,5 @@ export async function analyzePhoto(photo: ImageInput, others: ImageInput[] = [])
   if (response.stop_reason === 'refusal' || !response.parsed_output) {
     return { accepted: true, score: null };
   }
-  return toResult(response.parsed_output, others.length > 0);
+  return toResult(response.parsed_output, others.length > 0, main);
 }

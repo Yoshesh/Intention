@@ -55,10 +55,10 @@ export const PUBLISHED_REASON =
   'This looks like a photo from the internet, not one of yours. Please use a personal photo of you that isn’t published online.';
 export const NOT_SAME_REASON = 'This looks like a different person from your other photos. Every photo on your profile has to be you.';
 export const NO_PERSON_REASON = 'We couldn’t see anyone in this photo. Please use a photo of you.';
-export const FIRST_PHOTO_FACE_REASON = 'For your first photo, use one where we can see your face. Full-body and activity shots are great after that.';
+export const MAIN_PHOTO_FACE_REASON = 'Your main photo needs to show your face. Full-body and activity shots can go in More photos.';
 export const DUPLICATE_REASON = 'You’ve already added this photo. Try a different one so your match sees more of you.';
 
-export function toResult(a: PhotoAssessment, hasOtherPhotos = false): PhotoResult {
+export function toResult(a: PhotoAssessment, hasOtherPhotos = false, isMain = !hasOtherPhotos): PhotoResult {
   const score = Math.round(Math.min(10, Math.max(1, a.looks_score)) * 10) / 10;
   if (!a.real_photograph) {
     return { accepted: false, reason: 'This doesn’t look like a real photo of you. Please use a genuine, recent photo — no drawings, AI images or pictures of someone else.', score: null };
@@ -73,8 +73,8 @@ export function toResult(a: PhotoAssessment, hasOtherPhotos = false): PhotoResul
   if (a.person_count > 1) {
     return { accepted: false, reason: 'Please use a photo of just you, without other people.', score: null };
   }
-  // Only the first photo has to show their face; later ones can be full-body or activity shots.
-  if (!hasOtherPhotos && !a.face_visible) return { accepted: false, reason: FIRST_PHOTO_FACE_REASON, score: null };
+  // Only the main photo has to show their face; the others can be full-body or activity shots.
+  if (isMain && !a.face_visible) return { accepted: false, reason: MAIN_PHOTO_FACE_REASON, score: null };
   if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON, score: null };
   if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON, score: null };
   if (hasOtherPhotos && a.same_person_as_others === 'clearly_not') return { accepted: false, reason: NOT_SAME_REASON, score: null };

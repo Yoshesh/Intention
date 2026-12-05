@@ -124,7 +124,7 @@ export function validateStep(step: Step, d: Draft, today: Date = new Date()): st
       return null;
     }
     case 'photos':
-      if (d.photos.length < MIN_PHOTOS) return 'Add at least one photo where your face is clearly visible.';
+      if (d.photos.length < MIN_PHOTOS) return 'Add your main photo, one where your face is clear.';
       if (d.photos.length > MAX_PHOTOS) return `You can add up to ${MAX_PHOTOS} photos.`;
       return null;
     case 'verify':

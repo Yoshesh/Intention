@@ -27,7 +27,12 @@ export const photoAnalysisEnabled = apiEnabled;
  * Checks a new profile photo. `existing` are the member's other photos (data URIs), so the
  * check can make sure every photo shows the same person.
  */
-export async function checkPhoto(base64: string, mediaType: string, existing: string[] = []): Promise<PhotoCheck> {
+export async function checkPhoto(
+  base64: string,
+  mediaType: string,
+  existing: string[] = [],
+  { main = existing.length === 0 }: { main?: boolean } = {},
+): Promise<PhotoCheck> {
   // The very same file twice: no need to ask anyone.
   if (existing.some((uri) => imageFromDataUri(uri)?.data === base64)) return { accepted: false, reason: DUPLICATE_REASON, score: null };
   const others = existing
@@ -38,9 +43,9 @@ export async function checkPhoto(base64: string, mediaType: string, existing: st
     // Inside Claude (the web preview), ask Claude directly. Elsewhere with no server, accept unchecked.
     // (No web search here: the reverse image search runs on the server only.)
     const asked = await askClaude<PhotoAnswer>(photoPrompt(others.length), [{ data: base64, mediaType }, ...others], 'default');
-    return asked.ok ? photoVerdict(asked.value, others.length > 0) : { accepted: true, score: null };
+    return asked.ok ? photoVerdict(asked.value, others.length > 0, main) : { accepted: true, score: null };
   }
-  const body = await post<PhotoCheck>('/photos/analyze', { image: base64, mediaType, others });
+  const body = await post<PhotoCheck>('/photos/analyze', { image: base64, mediaType, others, main });
   // Analysis is best-effort: if the server is off or down, accept the photo unscored.
   // The selfie check still has to match it before the profile counts as verified.
   if (!body) return { accepted: true, score: null };

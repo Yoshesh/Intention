@@ -4,7 +4,7 @@
  *   ant auth login   # or set ANTHROPIC_API_KEY
  *   npm start
  *
- * POST /photos/analyze   { image, mediaType, others?: [{data, mediaType}] }
+ * POST /photos/analyze   { image, mediaType, others?: [{data, mediaType}], main?: boolean }
  *   → { accepted, reason?, score }            real personal photo of one person (not clearly a minor), face visible,
  *                                              not found around the web, same person as `others`; hidden looks score
  * POST /verify/selfie    { selfie: {data, mediaType}, challenge, photos: [{data, mediaType}] }
@@ -98,7 +98,8 @@ function profileInput(x: unknown): ProfileForTips {
 const routes: Record<string, (body: Record<string, unknown>) => Promise<unknown>> = {
   '/photos/analyze': async (b) => {
     const photo = image({ data: b.image, mediaType: b.mediaType }, 'image');
-    return analyzePhoto(photo, b.others === undefined ? [] : images(b.others, 'others', 0).slice(0, 3));
+    const others = b.others === undefined ? [] : images(b.others, 'others', 0).slice(0, 3);
+    return analyzePhoto(photo, others, typeof b.main === 'boolean' ? b.main : others.length === 0);
   },
   '/verify/selfie': async (b) => {
     if (!isChallengeId(b.challenge)) throw new BadInput('Unknown challenge.');
