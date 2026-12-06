@@ -4,16 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc",
-    "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/index.js",
+    "start": "node --disable-warning=ExperimentalWarning dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "esbuild test/api.test.ts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/test/api.test.js --log-level=warning && node --disable-warning=ExperimentalWarning --test dist/test/api.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "jose": "^6.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }
 }
