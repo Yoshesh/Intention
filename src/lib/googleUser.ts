@@ -5,8 +5,11 @@ export interface GoogleUser {
   givenName?: string;
 }
 
+/** What the server checks with Google: an ID token (phones) or an access token (web). */
+export type GoogleProof = { idToken: string } | { accessToken: string };
+
 export type GoogleSignInResult =
-  | { ok: true; user: GoogleUser }
+  | { ok: true; user: GoogleUser; proof: GoogleProof }
   | { ok: false; reason: 'cancelled' | 'failed' | 'not-configured' | 'needs-dev-build' | 'no-play-services' };
 
 export interface GoogleSignInHook {

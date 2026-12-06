@@ -11,8 +11,9 @@
       "supportsTablet": false,
       "bundleIdentifier": "app.intention.dating",
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Intention uses your location to find a serious match near you."
-      }
+        "NSLocationWhenInUseUsageDescription": "Intention uses your location to find someone near you."
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "app.intention.dating",
@@ -41,7 +42,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Intention uses your location to find a serious match near you."
+          "locationWhenInUsePermission": "Intention uses your location to find someone near you."
         }
       ],
       [
@@ -57,6 +58,13 @@
           "cameraPermission": "Intention uses your camera for a quick live selfie that confirms your photos are really you.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      "expo-apple-authentication",
+      [
+        "expo-notifications",
+        {
+          "color": "#C9A14A"
         }
       ]
     ]

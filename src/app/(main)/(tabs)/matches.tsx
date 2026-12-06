@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState as RNAppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState as RNAppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { SafetySheet } from '../../../components/SafetySheet';
 import { Portrait } from '../../../components/Portrait';
 import { Button, Screen } from '../../../components/ui';
 import { VerifiedBadge } from '../../../components/VerifiedBadge';
 import { UNKNOWN_PLACE } from '../../../lib/locationTracker';
-import { ageOn, distanceKm, isMutualFit } from '../../../lib/matching';
+import { ageOn, distanceKm } from '../../../lib/matching';
 import { cmToFeetInches, KIDS_ON_PROFILE } from '../../../lib/options';
 import { useCountdownToNextMatch } from '../../../lib/useCountdown';
 import { whyYouClick } from '../../../lib/whyYouClick';
@@ -17,9 +18,11 @@ import type { Profile } from '../../../lib/types';
 import { colors, fonts, radius, shadow, space, type } from '../../../theme';
 
 export default function MatchScreen() {
-  const { profile, currentMatch, match, pool, refreshMatch, unmatch, choosing } = useAppState();
+  const { profile, currentMatch, match, pastMatches, matchRelaxed, waiting, refreshMatch, unmatch, choosing } = useAppState();
   const countdown = useCountdownToNextMatch();
   const [letGo, setLetGo] = useState(false);
+  // Kept apart from currentMatch: reporting ends the match, and the sheet still needs to say "done".
+  const [safetyFor, setSafetyFor] = useState<{ id: string; firstName: string } | null>(null);
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width, 430) - space.xl * 2;
 
@@ -36,15 +39,8 @@ export default function MatchScreen() {
 
   if (!profile) return null;
 
-  // Earlier matches, newest first, leaving out anyone you turned down. Nobody is shown twice.
-  // (Saves from before `passed` existed: every earlier match was one you ended.)
-  const passed = new Set(match.passed ?? match.history);
-  const past = match.history
-    .filter((id) => id !== match.matchId && !passed.has(id))
-    .reverse()
-    .map((id) => pool.find((p) => p.id === id))
-    .filter((p): p is Profile => !!p);
-  const earlier = past.length ? <PastMatches people={past} /> : null;
+  const earlier = pastMatches.length ? <PastMatches people={pastMatches} /> : null;
+  const safety = safetyFor ? <SafetySheet visible person={safetyFor} onClose={() => setSafetyFor(null)} /> : null;
 
   if (!currentMatch && choosing) {
     return (
@@ -60,15 +56,23 @@ export default function MatchScreen() {
 
   if (!currentMatch) {
     const resting = match.unmatchedToday;
+    // Few members near them yet: say so plainly rather than "we couldn't find anyone".
+    const growing = !resting && waiting !== undefined && waiting.nearby < 5;
+    const city = profile.location.city === UNKNOWN_PLACE ? 'your area' : profile.location.city;
     return (
       <Screen>
+        {safety}
         <View style={s.empty}>
           <Ionicons name={resting ? 'moon-outline' : 'compass-outline'} size={44} color={colors.gold} />
-          <Text style={[type.title, { textAlign: 'center' }]}>{resting ? "That's all for today" : 'Still looking for you'}</Text>
+          <Text style={[type.title, { textAlign: 'center' }]}>
+            {resting ? "That's all for today" : growing ? `Intention is still growing in ${city}` : 'Still looking for you'}
+          </Text>
           <Text style={[type.body, s.emptyText]}>
             {resting
               ? 'Take a breath. Someone new arrives at midnight, in about ' + countdown + '.'
-              : "We couldn't find anyone just yet. Widening your preferences can help, or check back tomorrow."}
+              : growing
+                ? "You're one of the first here, so there isn't anyone for you just yet. We'll send you a notification the moment there is. Widening your distance or age range can help in the meantime."
+                : "We couldn't find anyone just yet. Widening your preferences can help, or check back tomorrow."}
           </Text>
           {resting ? null : <Button title="Adjust my preferences" variant="soft" onPress={() => router.push('/profile')} />}
         </View>
@@ -79,7 +83,7 @@ export default function MatchScreen() {
 
   const first = currentMatch.firstName;
   const km = Math.round(distanceKm(profile.location, currentMatch.location));
-  const relaxed = !isMutualFit(profile, currentMatch);
+  const relaxed = matchRelaxed;
   const facts = [
     KIDS_ON_PROFILE[currentMatch.lifestyle.kids],
     currentMatch.lifestyle.religion,
@@ -89,6 +93,7 @@ export default function MatchScreen() {
 
   return (
     <Screen>
+      {safety}
       <ConfirmDialog
         visible={letGo}
         title={`Let ${first} go?`}
@@ -102,7 +107,17 @@ export default function MatchScreen() {
         }}
       />
 
-      <Text style={[type.eyebrow, { marginBottom: space.md }]}>Today we'd like you to meet</Text>
+      <View style={s.topRow}>
+        <Text style={type.eyebrow}>Today we'd like you to meet</Text>
+        <Pressable
+          onPress={() => setSafetyFor({ id: currentMatch.id, firstName: first })}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={`Report or block ${first}`}
+        >
+          <Ionicons name="shield-outline" size={19} color={colors.faint} />
+        </Pressable>
+      </View>
       <View style={s.card}>
         <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0] ?? currentMatch.photoUrl} size={cardWidth} aspect={1.05} style={{ borderRadius: 0 }} />
         <View style={s.cardBody}>
@@ -186,6 +201,7 @@ function PastMatches({ people }: { people: Profile[] }) {
 }
 
 const s = StyleSheet.create({
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },
   empty: { alignItems: 'center', paddingTop: space.xxl * 1.5, gap: space.lg, paddingHorizontal: space.md },
   emptyText: { textAlign: 'center', color: colors.muted },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow, borderColor: colors.goldLine },

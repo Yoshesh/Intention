@@ -19,6 +19,7 @@ export interface UserRow {
   tz_offset: number;
   resting_day: string | null;
   nudged_day: string | null;
+  face_consent_at: string | null;
   created_at: string;
 }
 
@@ -319,4 +320,9 @@ export function usersWithPush(db: Db): UserRow[] {
 
 export function setNudgedDay(db: Db, userId: string, day: string) {
   db.prepare('UPDATE users SET nudged_day = ? WHERE id = ?').run(day, userId);
+}
+
+/** Records that the member agreed to the photo and selfie checks (they use facial analysis). */
+export function recordFaceConsent(db: Db, userId: string, at: Date = new Date()): void {
+  db.prepare('UPDATE users SET face_consent_at = COALESCE(face_consent_at, ?) WHERE id = ?').run(at.toISOString(), userId);
 }

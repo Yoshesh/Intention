@@ -60,6 +60,7 @@ async function member(login: Record<string, string>, over: Record<string, unknow
   const s = await call('POST', '/auth/signup', { ...login, password: 'correct horse' });
   assert.equal(s.status, 200, JSON.stringify(s.body));
   const p = profile(over);
+  await call('POST', '/me/face-consent', {}, s.body.token);
   for (const ph of p.photos as string[]) assert.equal((await call('POST', '/photos/analyze', { image: img(ph).data, mediaType: 'image/jpeg' }, s.body.token)).status, 200);
   const saved = await call('PUT', '/me/profile', { profile: p }, s.body.token);
   assert.equal(saved.status, 200, JSON.stringify(saved.body));
@@ -95,6 +96,9 @@ describe('profiles', () => {
     const s = await call('POST', '/auth/signup', { email: 'pat@example.com', password: 'longenough' });
     const t = s.body.token;
     assert.equal((await call('PUT', '/me/profile', { profile: profile() }, t)).status, 422); // photo never checked
+    // No photo checks until they've agreed to them.
+    assert.equal((await call('POST', '/photos/analyze', { image: img(PHOTO(1)).data, mediaType: 'image/jpeg' }, t)).status, 403);
+    assert.equal((await call('POST', '/me/face-consent', {}, t)).status, 200);
     await call('POST', '/photos/analyze', { image: img(PHOTO(1)).data, mediaType: 'image/jpeg' }, t);
     const saved = await call('PUT', '/me/profile', { profile: { ...profile(), verified: true } }, t);
     assert.equal(saved.body.profile.verified, false); // the app can't claim it
@@ -112,6 +116,7 @@ describe('profiles', () => {
 
   it('refuses under-18s and missing pledges', async () => {
     const s = await call('POST', '/auth/signup', { email: 'kid@example.com', password: 'longenough' });
+    await call('POST', '/me/face-consent', {}, s.body.token);
     await call('POST', '/photos/analyze', { image: img(PHOTO(1)).data, mediaType: 'image/jpeg' }, s.body.token);
     const young = new Date().getFullYear() - 16;
     assert.equal((await call('PUT', '/me/profile', { profile: profile({ birthdate: `${young}-01-01` }) }, s.body.token)).status, 400);

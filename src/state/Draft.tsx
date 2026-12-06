@@ -12,6 +12,8 @@ export interface Draft {
   /** Photo URIs (data URIs while there is no upload server). */
   photos: string[];
   seriousCommitment: boolean;
+  /** Agreed to the photo and selfie checks, which use facial analysis. Asked before the first photo. */
+  faceConsent: boolean;
   /** Passed the live-selfie check against the current photos. Reset whenever the photos change. */
   verified: boolean;
   /** The check couldn't run (service unavailable): they may carry on and verify later. */
@@ -53,6 +55,7 @@ export function blankDraft(): Draft {
     bio: '',
     photos: [],
     seriousCommitment: false,
+    faceConsent: false,
     verified: false,
     verifyLater: false,
     location: null,
@@ -72,6 +75,8 @@ export function draftFromProfile(p: Profile): Draft {
   return {
     ...p,
     photos,
+    // Their photos were checked, so they agreed when they first added them.
+    faceConsent: true,
     verified: p.verified ?? false,
     verifyLater: false,
     lifestyle: { ...p.lifestyle },

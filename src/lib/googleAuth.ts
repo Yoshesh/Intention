@@ -12,7 +12,7 @@ export { readGoogleUser, reversedClientId, type GoogleUser } from './googleUser'
  * Needs EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, a Google Cloud "Web application" OAuth client whose
  * Authorized JavaScript origins and redirect URIs include the site the app is served from.
  *
- * TODO(backend): send the access token to the server and verify it there before trusting the email.
+ * The access token goes to the server, which checks it with Google (server/src/auth.ts).
  */
 
 const discovery: AuthSession.DiscoveryDocument = {
@@ -51,7 +51,7 @@ export function useGoogleSignIn(): GoogleSignInHook {
       if (!accessToken) return { ok: false, reason: 'failed' };
 
       const user = readGoogleUser(await AuthSession.fetchUserInfoAsync({ accessToken }, discovery));
-      return user ? { ok: true, user } : { ok: false, reason: 'failed' };
+      return user ? { ok: true, user, proof: { accessToken } } : { ok: false, reason: 'failed' };
     } catch {
       return { ok: false, reason: 'failed' };
     } finally {

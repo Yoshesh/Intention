@@ -83,10 +83,12 @@ export function Portrait({
   }
 
   const t = portraitTraits(id, gender);
-  // Everything is laid out relative to the width; the figure sits on the bottom edge.
-  const headW = W * 0.36;
-  const headH = W * 0.44;
-  const headTop = H - W * 0.98;
+  // Everything is laid out relative to the figure's size F; the figure sits on the bottom edge.
+  // Small square tiles get a slightly smaller figure, so the head has room above it.
+  const F = shape === 'square' ? W * 0.84 : W;
+  const headW = F * 0.36;
+  const headH = F * 0.44;
+  const headTop = H - F * 0.98;
   const cx = W / 2;
   const abs = (left: number, top: number, w: number, h: number, extra: ViewStyle = {}): ViewStyle => ({
     position: 'absolute',
@@ -100,16 +102,16 @@ export function Portrait({
   const c = t.figure;
   const hairBack =
     t.hairStyle === 'long'
-      ? abs(cx - W * 0.24, headTop - W * 0.02, W * 0.48, W * 0.6, { backgroundColor: c, borderTopLeftRadius: W * 0.22, borderTopRightRadius: W * 0.22, borderBottomLeftRadius: W * 0.04, borderBottomRightRadius: W * 0.04 })
+      ? abs(cx - F * 0.24, headTop - F * 0.02, F * 0.48, F * 0.6, { backgroundColor: c, borderTopLeftRadius: F * 0.22, borderTopRightRadius: F * 0.22, borderBottomLeftRadius: F * 0.04, borderBottomRightRadius: F * 0.04 })
       : t.hairStyle === 'curly'
-        ? abs(cx - W * 0.25, headTop - W * 0.06, W * 0.5, W * 0.4, { backgroundColor: c, borderRadius: W * 0.25 })
+        ? abs(cx - F * 0.25, headTop - F * 0.06, F * 0.5, F * 0.4, { backgroundColor: c, borderRadius: F * 0.25 })
         : null;
 
   // Hair on top: hugs the head (no square corners sticking out), slightly asymmetric for a side part.
   const hairTop: ViewStyle | null =
     t.hairStyle === 'buzz'
       ? null
-      : abs(cx - headW * 0.53, headTop - W * 0.03, headW * 1.06, headH * 0.5, {
+      : abs(cx - headW * 0.53, headTop - F * 0.03, headW * 1.06, headH * 0.5, {
           backgroundColor: c,
           borderTopLeftRadius: headW * (t.hairStyle === 'side' ? 0.62 : 0.53),
           borderTopRightRadius: headW * (t.hairStyle === 'side' ? 0.42 : 0.53),
@@ -124,10 +126,10 @@ export function Portrait({
       {/* the gold mount sits behind the figure, so the sitter stands in front of the frame */}
       {inset ? <View style={abs(inset, inset, W - inset * 2, H - inset * 2, { borderWidth: 1, borderColor: GOLD_RULE, borderRadius: Math.max(4, radius.lg - inset / 2) })} /> : null}
       {hairBack ? <View style={hairBack} /> : null}
-      {/* shoulders: tailored and squared, like a jacket */}
-      <View style={abs(cx - W * 0.42, H - W * 0.33, W * 0.84, W * 0.5, { backgroundColor: c, borderTopLeftRadius: W * 0.16, borderTopRightRadius: W * 0.16 })} />
-      {/* neck */}
-      <View style={abs(cx - W * 0.07, headTop + headH * 0.75, W * 0.14, W * 0.2, { backgroundColor: c })} />
+      {/* shoulders: sloping down from the neck, so it reads as a person (squared-off ones looked like a chair back) */}
+      <View style={abs(cx - F * 0.4, H - F * 0.3, F * 0.8, F * 0.6, { backgroundColor: c, borderTopLeftRadius: F * 0.34, borderTopRightRadius: F * 0.34 })} />
+      {/* neck, running down into the shoulders */}
+      <View style={abs(cx - F * 0.075, headTop + headH * 0.7, F * 0.15, F * 0.26, { backgroundColor: c, borderRadius: F * 0.05 })} />
       {/* head */}
       <View style={abs(cx - headW / 2, headTop, headW, headH, { backgroundColor: c, borderRadius: headW / 2 })} />
       {hairTop ? <View style={hairTop} /> : null}
@@ -136,7 +138,7 @@ export function Portrait({
         const h = H * 0.36 * ((12 - i) / 12);
         return <View key={i} style={abs(0, H - h, W, h, { backgroundColor: '#000000', opacity: 0.045 })} />;
       })}
-      {t.hairStyle === 'bun' ? <View style={abs(cx - W * 0.08, headTop - W * 0.12, W * 0.16, W * 0.14, { backgroundColor: c, borderRadius: W * 0.08 })} /> : null}
+      {t.hairStyle === 'bun' ? <View style={abs(cx - F * 0.08, headTop - F * 0.12, F * 0.16, F * 0.14, { backgroundColor: c, borderRadius: F * 0.08 })} /> : null}
     </View>
   );
 }

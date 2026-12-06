@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Portrait } from '../../../components/Portrait';
 import { Button, Screen } from '../../../components/ui';
 import { VerifiedBadge } from '../../../components/VerifiedBadge';
+import { apiEnabled } from '../../../lib/api';
 import { ageOn } from '../../../lib/matching';
 import { seekingLabel } from '../../../lib/types';
 import { cmToFeetInches, KIDS_ON_PROFILE } from '../../../lib/options';
@@ -15,9 +16,11 @@ import { useEditStep } from '../../../state/useEditStep';
 import { colors, radius, shadow, space, type } from '../../../theme';
 
 export default function ProfileScreen() {
-  const { profile, account, signOut } = useAppState();
+  const { profile, account, signOut, deleteAccount } = useAppState();
   const edit = useEditStep();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   if (!profile) return null;
 
   const p = profile.preferences;
@@ -61,18 +64,52 @@ export default function ProfileScreen() {
         ))}
       </View>
 
-      <Text style={[type.small, { marginTop: space.xxl, marginBottom: space.md, textAlign: 'center' }]}>Signed in as {account?.email ?? account?.phone}{account?.via === 'google' ? ' with Google' : ''}</Text>
-      <Button title="Start over" variant="ghost" onPress={() => setConfirmReset(true)} />
+      <Text style={[type.small, { marginTop: space.xxl, marginBottom: space.md, textAlign: 'center' }]}>
+        Signed in{account?.email || account?.phone ? ` as ${account.email ?? account.phone}` : ''}
+        {account?.via === 'google' ? ' with Google' : account?.via === 'apple' ? ' with Apple' : ''}
+      </Text>
+      {/* With a server, signing out keeps the account; on the demo, everything lives on this device. */}
+      <Button title={apiEnabled ? 'Sign out' : 'Start over'} variant="secondary" onPress={() => setConfirmReset(true)} />
+      <Button title="Delete my account" variant="ghost" onPress={() => setConfirmDelete(true)} style={{ marginTop: space.xs }} />
+      {deleteError ? <Text style={[type.small, { color: colors.danger, textAlign: 'center' }]}>{deleteError}</Text> : null}
+      <View style={s.legal}>
+        <Link href="/legal/terms" style={s.legalLink}>
+          Terms of Use
+        </Link>
+        <Text style={type.small}>·</Text>
+        <Link href="/legal/privacy" style={s.legalLink}>
+          Privacy Policy
+        </Link>
+      </View>
       <ConfirmDialog
         visible={confirmReset}
-        title="Start over?"
-        message="This signs you out and clears everything on this device: your profile, today's match and your chats. You'll begin again from the sign-in screen."
-        confirmLabel="Clear and start over"
+        title={apiEnabled ? 'Sign out?' : 'Start over?'}
+        message={
+          apiEnabled
+            ? 'Your profile, match and chats stay safe. Sign back in any time to pick up where you left off.'
+            : "This signs you out and clears everything on this device: your profile, today's match and your chats. You'll begin again from the sign-in screen."
+        }
+        confirmLabel={apiEnabled ? 'Sign out' : 'Clear and start over'}
         cancelLabel="Never mind"
         onCancel={() => setConfirmReset(false)}
         onConfirm={async () => {
           setConfirmReset(false);
           await signOut();
+          router.replace('/sign-in');
+        }}
+      />
+      <ConfirmDialog
+        visible={confirmDelete}
+        title="Delete your account?"
+        message="This permanently deletes your profile, photos, matches and messages. It can't be undone. Your current match will simply see that you've moved on."
+        confirmLabel="Delete everything"
+        cancelLabel="Keep my account"
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          setConfirmDelete(false);
+          setDeleteError(null);
+          const failed = await deleteAccount();
+          if (failed) return setDeleteError(failed);
           router.replace('/sign-in');
         }}
       />
@@ -84,5 +121,7 @@ const s = StyleSheet.create({
   list: { backgroundColor: colors.card, borderRadius: radius.lg, overflow: 'hidden', ...shadow, borderColor: colors.goldLine },
   row: { flexDirection: 'row', alignItems: 'center', padding: space.lg, gap: space.md },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  legal: { flexDirection: 'row', justifyContent: 'center', gap: space.sm, marginTop: space.xl },
+  legalLink: { ...type.small, color: colors.muted, textDecorationLine: 'underline' },
   chevron: { fontSize: 26, color: colors.goldDeep },
 });

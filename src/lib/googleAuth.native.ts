@@ -17,7 +17,7 @@ export { readGoogleUser, reversedClientId, type GoogleUser } from './googleUser'
  *
  * This is native code, so it runs in a development or store build, not in Expo Go.
  *
- * TODO(backend): send the ID token to the server and verify it there before trusting the email.
+ * The ID token goes to the server, which verifies it with Google (server/src/auth.ts).
  */
 
 type GoogleSigninModule = typeof import('@react-native-google-signin/google-signin');
@@ -58,7 +58,9 @@ export function useGoogleSignIn(): GoogleSignInHook {
       // The native SDK only returns verified Google accounts.
       const { email, givenName } = response.data.user;
       const user = readGoogleUser({ email, given_name: givenName ?? undefined });
-      return user ? { ok: true, user } : { ok: false, reason: 'failed' };
+      // The server verifies this ID token with Google before trusting the email.
+      const idToken = response.data.idToken;
+      return user && idToken ? { ok: true, user, proof: { idToken } } : { ok: false, reason: 'failed' };
     } catch (e) {
       if (isErrorWithCode(e)) {
         if (e.code === statusCodes.SIGN_IN_CANCELLED || e.code === statusCodes.IN_PROGRESS) return { ok: false, reason: 'cancelled' };

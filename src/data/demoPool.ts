@@ -7,6 +7,7 @@
 import { BODY_TYPES, CITIES, DIETS, EXERCISE, FREQUENCIES, INTEREST_GROUPS, KIDS, RELIGIONS, SCHEDULES } from '../lib/options';
 import { distanceKm } from '../lib/matching';
 import type { Gender, Location, Profile, Seeking } from '../lib/types';
+import { apiEnabled } from '../lib/api';
 
 const WOMEN = ['Maya', 'Noa', 'Claire', 'Sofia', 'Leah', 'Hannah', 'Amira', 'Julia', 'Grace', 'Elena', 'Priya', 'Talia', 'Nora', 'Isabel', 'Rachel'];
 const MEN = ['Daniel', 'Ethan', 'Omar', 'Lucas', 'Noah', 'Adam', 'Marco', 'Ben', 'Samuel', 'Arjun', 'Jonah', 'Theo', 'David', 'Liam', 'Eli'];
@@ -107,7 +108,8 @@ export async function getMemberPool(): Promise<Profile[]> {
 }
 
 /** While the app runs on the demo pool, offer a ready-made sample member so people can try it without entering real details. */
-export const DEMO_MODE = true;
+/** Sample members and on-device matching, used when the app isn't connected to a server. */
+export const DEMO_MODE = !apiEnabled;
 
 export function sampleMember(): { email: string; profile: Profile } {
   return {

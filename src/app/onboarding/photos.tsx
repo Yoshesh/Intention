@@ -1,8 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
+import { Link } from 'expo-router';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { StepScaffold } from '../../components/StepScaffold';
+import { Button, Card } from '../../components/ui';
+import { apiEnabled, request } from '../../lib/api';
 import { checkPhoto } from '../../lib/photoAnalysis';
 import { MAX_PHOTOS, useDraft } from '../../state/Draft';
 import { colors, fonts, radius, space, type } from '../../theme';
@@ -19,6 +22,52 @@ export default function PhotosStep() {
   const [notice, setNotice] = useState<{ slot: Slot; text: string } | null>(null);
   const main = draft.photos[0] ?? null;
   const more = draft.photos.slice(1);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  const [consenting, setConsenting] = useState(false);
+
+  const agree = async () => {
+    setConsentError(null);
+    setConsenting(true);
+    try {
+      if (apiEnabled) await request('POST', '/me/face-consent');
+      update({ faceConsent: true });
+    } catch (e) {
+      setConsentError((e as Error).message);
+    } finally {
+      setConsenting(false);
+    }
+  };
+
+  if (!draft.faceConsent) {
+    return (
+      <StepScaffold step="photos" title="Before your photos" hideNext subtitle="Every member is checked to be a real person who matches their photos. Here's how.">
+        <Card>
+          <Text style={type.eyebrow}>Photo and selfie checks</Text>
+          {[
+            'Each photo you add is checked to make sure it shows one real adult, clearly.',
+            'Then a quick live selfie is compared with your photos to confirm they\u2019re you.',
+            'This uses facial analysis by an AI service working for us. Your selfie isn\u2019t kept, and no faceprint is stored: only the result.',
+          ].map((t) => (
+            <Text key={t} style={[type.body, { color: colors.muted, marginTop: space.sm }]}>
+              {t}
+            </Text>
+          ))}
+          <Text style={[type.small, { marginTop: space.md }]}>
+            More in our{' '}
+            <Link href="/legal/privacy" style={{ color: colors.gold, textDecorationLine: 'underline' }}>
+              Privacy Policy
+            </Link>
+            .
+          </Text>
+        </Card>
+        {consentError ? <Notice text={consentError} /> : null}
+        <Button title="I agree to these checks" onPress={agree} disabled={consenting} style={{ marginTop: space.xl }} />
+        <Text style={[type.small, { marginTop: space.md, textAlign: 'center' }]}>
+          Checks are how Intention keeps fake profiles out, so they're needed to join.
+        </Text>
+      </StepScaffold>
+    );
+  }
 
   const add = async (slot: Slot) => {
     setNotice(null);

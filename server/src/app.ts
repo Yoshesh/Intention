@@ -131,6 +131,13 @@ const me = (c: Ctx) => {
   return c.user;
 };
 
+/** The photo and selfie checks use facial analysis, so they only run once the member has agreed to them. */
+const needsFaceConsent = (c: Ctx) => {
+  const u = me(c);
+  if (!u.face_consent_at) throw new HttpError(403, 'Please agree to the photo checks first.');
+  return u;
+};
+
 function account(u: store.UserRow) {
   return { email: u.email ?? undefined, phone: u.phone ?? undefined, via: u.via === 'password' ? undefined : (u.via ?? undefined), createdAt: u.created_at };
 }
@@ -225,6 +232,8 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
     auth: true,
     handler: async (c) => {
       if (c.token) store.endSession(c.db, c.token);
+      // Stop this phone getting their notifications once they've signed out of it.
+      if (typeof c.body.pushToken === 'string') store.removePushTokens(c.db, [c.body.pushToken]);
       return { ok: true };
     },
   },
@@ -249,6 +258,13 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
       const m = store.activeMatch(c.db, u.id);
       if (m) store.endMatch(c.db, m, u.id, false);
       store.deleteUser(c.db, u.id);
+      return { ok: true };
+    },
+  },
+  'POST /me/face-consent': {
+    auth: true,
+    handler: async (c) => {
+      store.recordFaceConsent(c.db, me(c).id);
       return { ok: true };
     },
   },
@@ -340,6 +356,7 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
   'POST /photos/analyze': {
     auth: true,
     handler: async (c) => {
+      needsFaceConsent(c);
       const photo = image({ data: c.body.image, mediaType: c.body.mediaType }, 'image');
       const others = c.body.others === undefined ? [] : images(c.body.others, 'others', 0).slice(0, 3);
       const result = await c.deps.analyzePhoto(photo, others, typeof c.body.main === 'boolean' ? c.body.main : others.length === 0);
@@ -350,7 +367,7 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
   'POST /verify/selfie': {
     auth: true,
     handler: async (c) => {
-      const u = me(c);
+      const u = needsFaceConsent(c);
       if (!isChallengeId(c.body.challenge)) throw new BadInput('Unknown challenge.');
       const photos = images(c.body.photos, 'photos', 1);
       const uris = photos.map(dataUri);

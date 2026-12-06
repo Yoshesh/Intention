@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
   tz_offset     INTEGER NOT NULL DEFAULT 0, -- minutes east of UTC, from the phone
   resting_day   TEXT,                     -- local day they unmatched: no new match until the next one
   nudged_day    TEXT,                     -- local day the daily-match reminder last went out
+  face_consent_at TEXT,                   -- when they agreed to the photo and selfie checks (facial analysis)
   created_at    TEXT NOT NULL
 );
 

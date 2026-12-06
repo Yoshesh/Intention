@@ -71,7 +71,7 @@ export default function About() {
       <View style={s.pledge}>
         <Text style={[type.quote, { marginBottom: space.xs }]}>Here for something real?</Text>
         <Text style={[type.small, { marginBottom: space.sm }]}>
-          Everyone on Intention is looking for a lasting relationship, so you'll always know where you stand.
+          Everyone on Intention is here for real connections, so you'll always know where you stand.
         </Text>
         <Toggle
           label="I'm here for real connections"

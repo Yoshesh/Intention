@@ -18,11 +18,12 @@
  *   POST /auth/login   {email|phone, password}         → {token, account, profile}
  *   POST /auth/google  {idToken | accessToken}         → {token, account, profile, givenName?}
  *   POST /auth/apple   {identityToken}                 → {token, account, profile}
- *   POST /auth/logout 🔒
+ *   POST /auth/logout 🔒 {pushToken?}               ends the session; stops that phone's notifications
  *   GET  /me 🔒                                        → {account, profile}
  *   PUT  /me/profile 🔒 {profile}                       → {profile}   (photos must have passed /photos/analyze)
  *   DELETE /me 🔒                                      deletes the account and everything in it
  *   POST /me/push-token 🔒 {token}
+ *   POST /me/face-consent 🔒                          agree to the photo and selfie checks (needed before them)
  *   GET  /match/today 🔒                               → {match, resting, waiting?}
  *   POST /match/unmatch 🔒                             → same as /match/today
  *   GET  /match/past 🔒                                → {people}

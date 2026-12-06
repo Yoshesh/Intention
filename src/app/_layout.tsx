@@ -45,6 +45,7 @@ export default function RootLayout() {
             <Stack.Screen name="sign-in" options={{ headerShown: false }} />
             <Stack.Screen name="onboarding" options={{ headerShown: false }} />
             <Stack.Screen name="(main)" options={{ headerShown: false }} />
+            <Stack.Screen name="legal/[doc]" options={{ title: '' }} />
           </Stack>
         </DraftProvider>
       </AppStateProvider>

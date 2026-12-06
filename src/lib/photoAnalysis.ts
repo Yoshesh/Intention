@@ -44,8 +44,7 @@ export async function checkPhoto(
     return asked.ok ? photoVerdict(asked.value, others.length > 0, main) : { accepted: true };
   }
   const body = await post<PhotoCheck>('/photos/analyze', { image: base64, mediaType, others, main });
-  // Analysis is best-effort: if the server is off or down, accept the photo for now.
-  // The selfie check still has to match it before the profile counts as verified.
-  if (!body) return { accepted: true };
+  // The server only lets a profile use photos it checked itself, so a failed check can't be skipped.
+  if (!body) return { accepted: false, reason: 'We couldn’t check this photo just now. Check your connection and try again.' };
   return { accepted: !!body.accepted, reason: body.reason };
 }

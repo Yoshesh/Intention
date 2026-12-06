@@ -1,12 +1,14 @@
 import { Redirect, Stack } from 'expo-router';
 
 import { useLocationTracker } from '../../lib/useLocationTracker';
+import { usePushNotifications } from '../../lib/usePushNotifications';
 import { useAppState } from '../../state/AppState';
 import { stackScreenOptions } from '../../theme/navigation';
 
 export default function MainLayout() {
   const { ready, account, profile } = useAppState();
   useLocationTracker();
+  usePushNotifications(ready && !!account && !!profile);
   if (ready && (!account || !profile)) return <Redirect href="/" />;
 
   return (

@@ -11,12 +11,28 @@ import { Button, Progress, Screen, Title } from './ui';
  * Wraps one preference step. In onboarding it shows progress and "Continue";
  * opened from Preferences (`?edit=1`) it saves straight back to the profile.
  */
-export function StepScaffold({ step, title, subtitle, children }: { step: Step; title: string; subtitle?: string; children: ReactNode }) {
+export function StepScaffold({
+  step,
+  title,
+  subtitle,
+  children,
+  hideNext,
+}: {
+  step: Step;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  /** For a screen with its own main button (like the consent before photos). */
+  hideNext?: boolean;
+}) {
   const { edit } = useLocalSearchParams<{ edit?: string }>();
   const editing = edit === '1';
   const { draft, reset } = useDraft();
   const { profile, saveProfile } = useAppState();
   const [error, setError] = useState<string | null>(null);
+  // Separate from `error`, which clears itself once the step is filled in.
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   // Clear the warning as soon as the step is complete.
   useEffect(() => {
     if (error && !validateStep(step, draft)) setError(null);
@@ -28,12 +44,14 @@ export function StepScaffold({ step, title, subtitle, children }: { step: Step; 
     const err = validateStep(step, draft);
     if (err) return setError(err);
     setError(null);
-    if (editing && profile) {
-      await saveProfile(toProfile(draft, profile.id, [step]));
-      router.back();
-    } else if (last) {
-      await saveProfile(toProfile(draft, `me-${Date.now()}`));
-      router.replace('/matches');
+    setSaveError(null);
+    if ((editing && profile) || last) {
+      setSaving(true);
+      const failed = await saveProfile(editing && profile ? toProfile(draft, profile.id, [step]) : toProfile(draft, `me-${Date.now()}`));
+      setSaving(false);
+      if (failed) return setSaveError(failed);
+      if (editing && profile) router.back();
+      else router.replace('/matches');
     } else {
       if (step === 'about') reset(withSuggestedAgeRange(draft));
       router.push(`/onboarding/${STEPS[index + 1]}`);
@@ -43,14 +61,16 @@ export function StepScaffold({ step, title, subtitle, children }: { step: Step; 
   return (
     <Screen
       footer={
-        <>
-          {error ? (
-            <Text style={{ color: colors.danger, fontFamily: fonts.sans, fontSize: 14, marginBottom: space.sm, textAlign: 'center' }} accessibilityRole="alert">
-              {error}
-            </Text>
-          ) : null}
-          <Button title={editing ? 'Save' : last ? 'Meet my first match' : 'Next'} onPress={next} />
-        </>
+        hideNext ? undefined : (
+          <>
+            {error || saveError ? (
+              <Text style={{ color: colors.danger, fontFamily: fonts.sans, fontSize: 14, marginBottom: space.sm, textAlign: 'center' }} accessibilityRole="alert">
+                {error ?? saveError}
+              </Text>
+            ) : null}
+            <Button title={editing ? 'Save' : last ? 'Meet my first match' : 'Next'} onPress={next} disabled={saving} />
+          </>
+        )
       }
     >
       {editing ? null : <Progress step={index + 1} total={STEPS.length} />}
