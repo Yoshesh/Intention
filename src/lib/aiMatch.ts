@@ -4,7 +4,7 @@
  * writes one sentence on why. In the phone app this goes through our server; inside Claude (the
  * preview link) the page asks Claude directly. Without either, the app uses its own scoring.
  *
- * Only words go to the AI here: no photos and no hidden looks rating.
+ * Only words go to the AI here: no photos. Nothing about how anyone looks is ever used to match people.
  */
 import { apiEnabled, post } from './api';
 import { askClaude, pageClaude } from './claudeInPage';
@@ -58,7 +58,7 @@ const describe = (c: PersonCard) =>
 
 /** The question; mirrored by server/src/pickMatch.ts. */
 export function matchPrompt(me: PersonCard, candidates: PersonCard[]): string {
-  return `You are the matchmaker for Intention, an app that introduces people looking for a serious relationship to one person a day. There's no swiping: you choose.
+  return `You are the matchmaker for Intention, an app that introduces people looking for real connections to one person a day. There's no swiping: you choose.
 
 Pick the one person ${me.firstName} is most likely to really get along with: shared ways of spending time, compatible plans for life (kids, faith if it matters to either of them, habits, rhythm of the day), and what their own words say about them. Shared interests help, but a good conversation and compatible lives matter more than a long list in common. Do not judge or mention looks.
 

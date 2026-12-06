@@ -5,7 +5,6 @@
  * with an API call when the server is ready.
  */
 import { BODY_TYPES, CITIES, DIETS, EXERCISE, FREQUENCIES, INTEREST_GROUPS, KIDS, RELIGIONS, SCHEDULES } from '../lib/options';
-import { seedRating, type Rating } from '../lib/rating';
 import { distanceKm } from '../lib/matching';
 import type { Gender, Location, Profile, Seeking } from '../lib/types';
 
@@ -101,27 +100,6 @@ export function demoMembersNear(here: Location | null | undefined): Profile[] {
   const lon = Math.round(here.longitude * 10) / 10;
   const seed = Math.round((lat + 90) * 1000) * 4000 + Math.round((lon + 180) * 10);
   return withBadges(build([{ city: here.city, latitude: lat, longitude: lon }], seed, `demo-near-${lat}_${lon}-`));
-}
-
-/**
- * Sample members have no photos, so each gets a stand-in hidden rating as if
- * their photos had been scored (spread 3–8 out of 10), plus a few past matches.
- */
-const DEMO_RATINGS: Record<string, Rating> = (() => {
-  const rand = mulberry32(777);
-  const out: Record<string, Rating> = {};
-  for (const p of POOL) out[p.id] = { ...seedRating(3 + rand() * 5), games: Math.floor(rand() * 15) };
-  return out;
-})();
-
-export function demoRating(id: string): Rating | undefined {
-  if (DEMO_RATINGS[id]) return DEMO_RATINGS[id];
-  if (!id.startsWith('demo-near-')) return undefined;
-  // Members placed near the user get a stable stand-in rating from their id.
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
-  const r = mulberry32(h >>> 0);
-  return { ...seedRating(3 + r() * 5), games: Math.floor(r() * 15) };
 }
 
 export async function getMemberPool(): Promise<Profile[]> {

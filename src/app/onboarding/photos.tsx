@@ -45,8 +45,8 @@ export default function PhotosStep() {
       const uri = `data:${mediaType};base64,${asset.base64}`;
       update((d) =>
         replacingMain
-          ? { photos: [uri, ...d.photos.slice(1)], photoScores: [check.score, ...d.photoScores.slice(1)], verified: false }
-          : { photos: [...d.photos, uri], photoScores: [...d.photoScores, check.score], verified: false },
+          ? { photos: [uri, ...d.photos.slice(1)], verified: false }
+          : { photos: [...d.photos, uri], verified: false },
       );
     } finally {
       setBusy(null);
@@ -54,7 +54,7 @@ export default function PhotosStep() {
   };
 
   const remove = (i: number) =>
-    update((d) => ({ photos: d.photos.filter((_, j) => j !== i), photoScores: d.photoScores.filter((_, j) => j !== i), verified: false }));
+    update((d) => ({ photos: d.photos.filter((_, j) => j !== i), verified: false }));
 
   const moreSlots = Array.from({ length: MAX_PHOTOS - 1 }, (_, i) => more[i] ?? null);
 

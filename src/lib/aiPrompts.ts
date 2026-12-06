@@ -20,7 +20,6 @@ export interface PhotoAnswer {
   same_person_as_others: SamePerson;
   /** The new photo is the same shot as one already on the profile (even cropped, filtered or flipped). */
   duplicate_of_other: boolean;
-  looks_score: number;
 }
 
 /** The question for one new profile photo; `others` is how many of the member's photos come after it. */
@@ -29,7 +28,7 @@ export function photoPrompt(others: number): string {
     others > 0
       ? `The FIRST image is a photo someone wants to add to their profile. The other ${others} image${others === 1 ? ' is a photo' : 's are photos'} already on their profile.`
       : 'The image is a photo someone wants to use on their profile.';
-  return `You review profile photos for Intention, a dating app for people seeking serious relationships. ${intro}
+  return `You review profile photos for Intention, a dating app for people looking for real connections. ${intro}
 
 Check the FIRST image:
 - real_photograph (true/false): a genuine camera photo. False for drawings, cartoons, avatars, AI-generated or heavily edited images, screenshots, memes, and photos of a poster, magazine or another screen.
@@ -51,9 +50,7 @@ Then answer true or false:
       : 'always false (there are no other photos).'
   }
 
-Also give looks_score, 1 to 10, for how appealing the photo is likely to be to a typical dating-app viewer (5.5 is average). It is never shown to anyone; it only sets a starting point for matching. Base it only on grooming, styling, expression, posture, photo quality, lighting and framing. Never let race, ethnicity, skin tone, national origin, religion or religious dress, disability, or body size affect it.
-
-Reply with only JSON like {"real_photograph": true, "person_count": 1, "face_visible": true, "appears_minor": false, "appropriate": true, "published_image": false, "same_person_as_others": "yes", "duplicate_of_other": false, "looks_score": 6.0}`;
+Reply with only JSON like {"real_photograph": true, "person_count": 1, "face_visible": true, "appears_minor": false, "appropriate": true, "published_image": false, "same_person_as_others": "yes", "duplicate_of_other": false}`;
 }
 
 /** Shared with the server prompt so both describe a minor the same way. */
@@ -79,7 +76,7 @@ function countOf(v: unknown): number {
 }
 
 /** Same rules as the server's toResult. */
-export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false, isMain = !hasOtherPhotos): { accepted: boolean; reason?: string; score: number | null } {
+export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false, isMain = !hasOtherPhotos): { accepted: boolean; reason?: string } {
   const a = {
     real_photograph: yes(raw?.real_photograph),
     person_count: countOf(raw?.person_count),
@@ -91,22 +88,20 @@ export function photoVerdict(raw: PhotoAnswer, hasOtherPhotos = false, isMain = 
     published_image: yes(raw?.published_image),
     same_person_as_others: clearlyNot(raw?.same_person_as_others) ? ('clearly_not' as const) : ('yes' as const),
     duplicate_of_other: yes(raw?.duplicate_of_other),
-    looks_score: raw?.looks_score,
   };
   if (!a.real_photograph) {
-    return { accepted: false, reason: 'This doesn’t look like a real photo of you. Please use a genuine, recent photo — no drawings, AI images or pictures of someone else.', score: null };
+    return { accepted: false, reason: 'This doesn’t look like a real photo of you. Please use a genuine, recent photo — no drawings, AI images or pictures of someone else.' };
   }
-  if (a.person_count === 0) return { accepted: false, reason: NO_PERSON_REASON, score: null };
-  if (a.appears_minor) return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.', score: null };
-  if (!a.appropriate) return { accepted: false, reason: 'This photo isn’t suitable for a profile. Please choose another.', score: null };
-  if (a.person_count > 1) return { accepted: false, reason: 'Please use a photo of just you, without other people.', score: null };
+  if (a.person_count === 0) return { accepted: false, reason: NO_PERSON_REASON };
+  if (a.appears_minor) return { accepted: false, reason: 'This photo can’t be used. Intention is for adults only.' };
+  if (!a.appropriate) return { accepted: false, reason: 'This photo isn’t suitable for a profile. Please choose another.' };
+  if (a.person_count > 1) return { accepted: false, reason: 'Please use a photo of just you, without other people.' };
   // Only the main photo has to show their face; the others can be full-body or activity shots.
-  if (isMain && !a.face_visible) return { accepted: false, reason: MAIN_PHOTO_FACE_REASON, score: null };
-  if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON, score: null };
-  if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON, score: null };
-  if (hasOtherPhotos && a.same_person_as_others === 'clearly_not') return { accepted: false, reason: NOT_SAME_REASON, score: null };
-  const n = Number(a.looks_score);
-  return { accepted: true, score: Number.isFinite(n) ? Math.round(Math.min(10, Math.max(1, n)) * 10) / 10 : null };
+  if (isMain && !a.face_visible) return { accepted: false, reason: MAIN_PHOTO_FACE_REASON };
+  if (a.published_image) return { accepted: false, reason: PUBLISHED_REASON };
+  if (hasOtherPhotos && a.duplicate_of_other) return { accepted: false, reason: DUPLICATE_REASON };
+  if (hasOtherPhotos && a.same_person_as_others === 'clearly_not') return { accepted: false, reason: NOT_SAME_REASON };
+  return { accepted: true };
 }
 
 export interface SelfieAnswer {
@@ -117,7 +112,7 @@ export interface SelfieAnswer {
 }
 
 export function selfiePrompt(challenge: Challenge, photoCount: number): string {
-  return `You help members of Intention, a dating app for serious relationships, prove their profile photos are really them. The member has agreed to this check.
+  return `You help members of Intention, a dating app for real connections, prove their profile photos are really them. The member has agreed to this check.
 
 The FIRST image is a selfie they just took with their front camera while we asked them to ${challenge.ask}. The other ${photoCount} image${photoCount === 1 ? ' is their profile photo' : 's are their profile photos'}.
 
@@ -142,7 +137,7 @@ export function selfieVerdict(a: SelfieAnswer, challenge: Challenge): { status: 
 }
 
 export function tipsPrompt(facts: string, photoCount: number): string {
-  return `You are a warm, honest profile coach for Intention, a dating app only for people looking for a serious relationship. Each member gets one match a day, so the profile has to help one person really get to know them.
+  return `You are a warm, honest profile coach for Intention, a dating app only for people looking for real connections. Each member gets one match a day, so the profile has to help one person really get to know them.
 
 Help the member sound and look like themselves, not polished:
 - Bio: replace generic lines ("love to laugh", "partner in crime") with specifics only they could write. Quote their words when you point something out.

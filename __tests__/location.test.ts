@@ -3,7 +3,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 jest.mock('expo-location', () => ({}));
 
 import { coarse, hasMovedEnough, nearestCityName } from '../src/lib/locationTracker';
-import { demoMembersNear, demoRating } from '../src/data/demoPool';
+import { demoMembersNear } from '../src/data/demoPool';
 import { findDailyMatch } from '../src/lib/matching';
 import { sampleMember } from '../src/data/demoPool';
 
@@ -36,6 +36,6 @@ describe('demo members near a real location', () => {
     expect(near.every((p) => p.location.city === 'Halifax')).toBe(true);
     expect(demoMembersNear(halifax).map((p) => p.id)).toEqual(near.map((p) => p.id)); // stable
     const me = { ...sampleMember().profile, location: halifax };
-    expect(findDailyMatch(me, near, [], new Date(), demoRating)).not.toBeNull();
+    expect(findDailyMatch(me, near, [], new Date())).not.toBeNull();
   });
 });

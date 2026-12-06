@@ -1,4 +1,3 @@
-import { DEFAULT_ELO, ratingWindow, type Rating } from './rating';
 import { seeks, type Lifestyle, type Profile } from './types';
 
 /** Age in whole years on the given date. */
@@ -181,56 +180,38 @@ export interface DailyPick extends RankedCandidate {
   relaxed: boolean;
 }
 
-/** Looks up a member's hidden rating. Members without one count as new (default rating). */
-export type RatingLookup = (id: string) => Rating | undefined;
-
-/** Points of ranking lost per rating point apart: 100 Elo apart costs 4 compatibility points. */
-const GAP_PENALTY = 1 / 25;
-
 /** How many people the AI gets to choose between. */
 export const SHORTLIST_SIZE = 6;
 
 /**
  * The people today's match could be: the best few from the first search step that finds anyone.
  * Steps loosen distance when nobody fits, and stretch the age range by 3 years at most.
- * Within a step, people with a similar hidden rating come first (like pairing chess players).
+ * Strict steps rank by compatibility (shared interests, lifestyle, ages, distance); looser steps
+ * favour whoever is nearest. Nothing about how anyone looks is ever considered.
  */
 export function findCandidates(
   me: Profile,
   pool: Profile[],
   exclude: Iterable<string> = [],
   today: Date = new Date(),
-  ratingOf: RatingLookup = () => undefined,
   size: number = SHORTLIST_SIZE,
 ): { candidates: RankedCandidate[]; relaxed: boolean } {
   const seen = new Set(exclude);
   const eligible = pool.filter(
     (c) => c.id !== me.id && !seen.has(c.id) && me.seriousCommitment && c.seriousCommitment && seeks(c.preferences.seeking, me.gender),
   );
-  const mine = ratingOf(me.id);
-  const myElo = mine?.elo ?? DEFAULT_ELO;
-  const gap = (c: Profile) => Math.abs((ratingOf(c.id)?.elo ?? DEFAULT_ELO) - myElo);
 
   for (const [i, tier] of TIERS.entries()) {
     const fits = eligible.filter((c) => meetsRequirementsOf(me, c, today, tier.mine) && meetsRequirementsOf(c, me, today, tier.theirs));
     if (fits.length === 0) continue;
-
-    for (const step of [0, 1, 2]) {
-      const window = ratingWindow(step, mine?.games ?? 0);
-      const inWindow = fits.filter((c) => gap(c) <= window);
-      if (inWindow.length === 0) continue;
-      // Strict steps rank by compatibility less the rating gap; looser steps favour whoever is nearest.
-      const ranked = inWindow
-        .map((profile) => ({ profile, score: compatibility(me, profile, today) }))
-        .sort((x, y) =>
-          i <= 1
-            ? y.score - gap(y.profile) * GAP_PENALTY - (x.score - gap(x.profile) * GAP_PENALTY) ||
-              x.profile.id.localeCompare(y.profile.id)
-            : distanceKm(me.location, x.profile.location) - distanceKm(me.location, y.profile.location) ||
-              gap(x.profile) - gap(y.profile),
-        );
-      return { candidates: ranked.slice(0, size), relaxed: i > 0 };
-    }
+    const ranked = fits
+      .map((profile) => ({ profile, score: compatibility(me, profile, today) }))
+      .sort((x, y) =>
+        i <= 1
+          ? y.score - x.score || x.profile.id.localeCompare(y.profile.id)
+          : distanceKm(me.location, x.profile.location) - distanceKm(me.location, y.profile.location) || y.score - x.score,
+      );
+    return { candidates: ranked.slice(0, size), relaxed: i > 0 };
   }
   return { candidates: [], relaxed: false };
 }
@@ -241,8 +222,7 @@ export function findDailyMatch(
   pool: Profile[],
   exclude: Iterable<string> = [],
   today: Date = new Date(),
-  ratingOf: RatingLookup = () => undefined,
 ): DailyPick | null {
-  const { candidates, relaxed } = findCandidates(me, pool, exclude, today, ratingOf, 1);
+  const { candidates, relaxed } = findCandidates(me, pool, exclude, today, 1);
   return candidates[0] ? { ...candidates[0], relaxed } : null;
 }

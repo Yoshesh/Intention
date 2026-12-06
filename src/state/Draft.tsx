@@ -11,8 +11,6 @@ export interface Draft {
   bio: string;
   /** Photo URIs (data URIs while there is no upload server). */
   photos: string[];
-  /** Hidden looks scores from photo analysis, one per photo (null = not analysed). Never shown. */
-  photoScores: (number | null)[];
   seriousCommitment: boolean;
   /** Passed the live-selfie check against the current photos. Reset whenever the photos change. */
   verified: boolean;
@@ -54,7 +52,6 @@ export function blankDraft(): Draft {
     gender: null,
     bio: '',
     photos: [],
-    photoScores: [],
     seriousCommitment: false,
     verified: false,
     verifyLater: false,
@@ -75,7 +72,6 @@ export function draftFromProfile(p: Profile): Draft {
   return {
     ...p,
     photos,
-    photoScores: photos.map(() => null),
     verified: p.verified ?? false,
     verifyLater: false,
     lifestyle: { ...p.lifestyle },

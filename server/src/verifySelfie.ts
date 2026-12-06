@@ -3,7 +3,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { client, imageBlock, MODEL, type ImageInput } from './claude.js';
 import { CHALLENGES, SelfieAssessment, toVerification, type ChallengeId, type VerificationResult } from './verification.js';
 
-const SYSTEM = `You help members of Intention, a dating app for serious relationships, prove their profile photos are really them. The member has agreed to this check.
+const SYSTEM = `You help members of Intention, a dating app for real connections, prove their profile photos are really them. The member has agreed to this check.
 
 You get a selfie the member has just taken with their phone's front camera while doing a gesture we asked for, followed by their profile photos. Decide:
 - whether the selfie is a live camera photo (not a photo of a printed picture or another screen, a screenshot, a drawing, or an AI-generated image),

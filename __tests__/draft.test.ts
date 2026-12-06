@@ -14,7 +14,6 @@ function complete(): Draft {
     seriousCommitment: true,
     photos: ['data:image/jpeg;base64,AAAA'],
     verified: true,
-    photoScores: [null],
     location: { city: 'Toronto', latitude: 43.65, longitude: -79.38 },
     interests: ['Hiking', 'Cooking', 'Reading'],
     lifestyle: { drinking: 'socially', smoking: 'never', exercise: 'regularly', kids: 'want', religion: 'Jewish', religionImportance: 'somewhat', diet: 'anything', schedule: 'flexible' },

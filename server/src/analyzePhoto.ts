@@ -3,19 +3,14 @@ import { DUPLICATE_REASON, PhotoAssessment, PUBLISHED_REASON, toResult, type Pho
 import { client, imageBlock, MODEL, type ImageInput } from './claude.js';
 import { findOnWeb, isFoundOnline } from './webSearch.js';
 
-const SYSTEM = `You review photos uploaded to Intention, a dating app for people seeking serious relationships.
+const SYSTEM = `You review photos uploaded to Intention, a dating app for people looking for real connections.
 
 The first image is a photo the member wants to add. Any further images are photos already on their profile.
 
 First check that the first image can be used as a profile photo: a genuine photograph of a real person (not a drawing, AI-generated image, screenshot, or a picture of a celebrity or of another screen), exactly one person, their face at least partly visible if it is their main photo (their other photos may be full-body or activity shots where the face is small, turned away or hidden), not someone who clearly looks under 18, appropriate, a personal photo rather than a published one (press, red carpet, stage, magazine, promotional, stock, watermarked), not obviously a different person from their other photos (be generous: photos of one person vary a lot), and not the very same shot as one of them. Members have already confirmed they are 18 or older, so young-looking adults are fine. Never try to work out who anyone is; only compare the images with each other.
 
-Then give a looks score from 1 to 10 for how appealing the photo is likely to be to a typical dating-app viewer. The score is never shown to anyone; it only sets a starting point for matching people with similar scores, and it is quickly replaced by how real conversations go. 5.5 is average; use the full range.
-
-Base the score only on things the person shapes and the photo shows: grooming, styling, expression and warmth, posture, photo quality, lighting and framing.
-
-Never let any of these affect the score, in either direction: race, ethnicity, skin tone, national origin, religion or religious dress, disability or visible medical conditions, or body size. People who differ only in these must receive the same score.
-
-If any check fails, still return your best looks_score, but the photo will not be used.`;
+Nothing about how attractive anyone is matters here; only whether the photo can be used.
+`;
 
 
 export { ALLOWED_TYPES, type AllowedType } from './claude.js';
@@ -51,14 +46,14 @@ export async function analyzePhoto(photo: ImageInput, others: ImageInput[] = [],
   ]);
 
   // The very same file as one already on the profile.
-  if (others.some((o) => o.data === photo.data)) return { accepted: false, reason: DUPLICATE_REASON, score: null };
+  if (others.some((o) => o.data === photo.data)) return { accepted: false, reason: DUPLICATE_REASON };
 
   // Already all over the web: not their own photo, whatever else is true.
-  if (web && isFoundOnline(web)) return { accepted: false, reason: PUBLISHED_REASON, score: null };
+  if (web && isFoundOnline(web)) return { accepted: false, reason: PUBLISHED_REASON };
 
-  // A decline (even after fallback) means we can't assess the photo: accept it, unscored.
+  // A decline (even after fallback) means we can't assess the photo: accept it for now.
   if (response.stop_reason === 'refusal' || !response.parsed_output) {
-    return { accepted: true, score: null };
+    return { accepted: true };
   }
   return toResult(response.parsed_output, others.length > 0, main);
 }

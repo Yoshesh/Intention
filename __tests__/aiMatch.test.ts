@@ -37,14 +37,14 @@ describe('the AI matchmaker', () => {
   });
 
   it('matches whoever the AI picked, and keeps its reason', () => {
-    const s = resolveDailyMatch(emptyMatchState(), base, pool, TODAY, undefined, { id: 'b', why: 'You both like a slow Sunday.' });
+    const s = resolveDailyMatch(emptyMatchState(), base, pool, TODAY, { id: 'b', why: 'You both like a slow Sunday.' });
     expect(s.matchId).toBe('b');
     expect(s.why).toEqual({ b: 'You both like a slow Sunday.' });
   });
 
   it('falls back to the app’s own top pick when the AI picks someone not on the shortlist, or nobody', () => {
-    expect(resolveDailyMatch(emptyMatchState(), base, pool, TODAY, undefined, { id: 'stranger' }).matchId).toBe('a');
-    expect(resolveDailyMatch(emptyMatchState(), base, pool, TODAY, undefined, null).matchId).toBe('a');
+    expect(resolveDailyMatch(emptyMatchState(), base, pool, TODAY, { id: 'stranger' }).matchId).toBe('a');
+    expect(resolveDailyMatch(emptyMatchState(), base, pool, TODAY, null).matchId).toBe('a');
   });
 
   it('only asks for a new match when one is due', () => {
