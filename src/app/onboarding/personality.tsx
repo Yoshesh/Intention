@@ -1,9 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { PersonalityResult } from '../../components/PersonalityResult';
 import { StepScaffold } from '../../components/StepScaffold';
-import { Card } from '../../components/ui';
-import { ANSWER_LABELS, isComplete, QUESTIONS, scorePersonality } from '../../lib/personality';
+import { ANSWER_LABELS, QUESTIONS } from '../../lib/personality';
 import { useDraft } from '../../state/Draft';
 import { colors, fonts, radius, space, type } from '../../theme';
 
@@ -12,14 +10,13 @@ export default function PersonalityStep() {
   const { draft, update } = useDraft();
   const answers = draft.personalityAnswers;
   const answered = QUESTIONS.filter((q) => answers[q.id]).length;
-  const done = isComplete(answers);
   const set = (id: string, value: number) => update((d) => ({ personalityAnswers: { ...d.personalityAnswers, [id]: value } }));
 
   return (
     <StepScaffold
       step="personality"
       title="Your personality"
-      subtitle="A short Big Five (OCEAN) test. Answer as you generally are now, not as you wish to be. There are no right answers."
+      subtitle="A short Big Five (OCEAN) test. Answer as you generally are now, not as you wish to be. There are no right answers, and nobody sees your answers: they just help us find someone you'll get along with."
     >
       <Text style={[type.eyebrow, { marginBottom: space.md }]}>
         {answered} of {QUESTIONS.length} answered
@@ -57,15 +54,6 @@ export default function PersonalityStep() {
         ))}
       </View>
 
-      {done ? (
-        <Card style={{ marginTop: space.xl }}>
-          <Text style={[type.eyebrow, { marginBottom: space.lg }]}>Your results</Text>
-          <PersonalityResult personality={scorePersonality(answers)} />
-          <Text style={[type.small, { marginTop: space.lg }]}>
-            Your match sees a few words for your clearest traits, never the numbers or your answers. It also helps us pick who you'll get along with.
-          </Text>
-        </Card>
-      ) : null}
     </StepScaffold>
   );
 }

@@ -77,7 +77,7 @@ export function isPersonality(p: unknown): p is Personality {
   });
 }
 
-/** How members see each trait: a name, and words for the high and low ends. */
+/** Names for each trait (used when describing personality to the AI matchmaker). */
 export const TRAIT_INFO: Record<Trait, { name: string; high: string; low: string; about: string }> = {
   openness: { name: 'Openness', high: 'Curious', low: 'Down to earth', about: 'imagination and love of new ideas' },
   conscientiousness: { name: 'Conscientiousness', high: 'Organised', low: 'Easygoing', about: 'order, planning and follow-through' },
@@ -89,15 +89,6 @@ export const TRAIT_INFO: Record<Trait, { name: string; high: string; low: string
 
 /** The score as members see it (neuroticism turned into steadiness). */
 export const shownScore = (p: Personality, t: Trait): number => (t === 'neuroticism' ? 100 - p[t] : p[t]);
-
-/** Up to `max` words for the clearest traits, strongest first: ["Curious", "Calm", "Outgoing"]. */
-export function traitWords(p: Personality, max = 3): string[] {
-  return TRAITS.map((t) => ({ t, lean: p[t] - 50 }))
-    .filter((x) => Math.abs(x.lean) >= 15)
-    .sort((a, b) => Math.abs(b.lean) - Math.abs(a.lean))
-    .slice(0, max)
-    .map(({ t, lean }) => (lean > 0 ? TRAIT_INFO[t].high : TRAIT_INFO[t].low));
-}
 
 /**
  * How well two personalities are likely to fit, 0–1. Couples tend to do best when both are warm,

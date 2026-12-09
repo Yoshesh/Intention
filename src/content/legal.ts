@@ -109,7 +109,7 @@ export const privacy: LegalDoc = {
     {
       heading: 'Who sees what',
       body: [
-        'Your match sees your first name, age, photos, interests, lifestyle answers, height and build, a few words for your clearest personality traits, and roughly how far away you are — never your exact birthday, your exact location, your contact details, your preferences, or your personality scores and answers.',
+        'Your match sees your first name, age, photos, interests, lifestyle answers, height and build, and roughly how far away you are — never your exact birthday, your exact location, your contact details, your preferences, or anything about your personality test.',
         'Nobody else browses profiles. There’s no public feed.',
         'Service providers who help run Intention handle data only on our instructions: hosting, notification delivery, the AI service above, and an image search that catches photos copied from elsewhere on the web.',
         'We share information with authorities only when the law requires it or someone is in danger.',

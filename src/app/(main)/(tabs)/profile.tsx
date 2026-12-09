@@ -8,7 +8,6 @@ import { Button, Screen } from '../../../components/ui';
 import { VerifiedBadge } from '../../../components/VerifiedBadge';
 import { apiEnabled } from '../../../lib/api';
 import { ageOn } from '../../../lib/matching';
-import { traitWords } from '../../../lib/personality';
 import { seekingLabel } from '../../../lib/types';
 import { cmToFeetInches, KIDS_ON_PROFILE } from '../../../lib/options';
 import { useAppState } from '../../../state/AppState';
@@ -41,7 +40,7 @@ export default function ProfileScreen() {
     {
       step: 'personality',
       title: 'Your personality',
-      summary: profile.personality ? traitWords(profile.personality).join(' · ') || 'Balanced across the Big Five' : 'Take the short Big Five test',
+      summary: profile.personality ? 'Done · retake any time' : 'Take the short Big Five test',
     },
     {
       step: 'looks',

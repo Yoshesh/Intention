@@ -69,8 +69,6 @@ export interface Profile {
   personality?: Personality;
   /** The member's own answers, kept so they can retake or adjust the test. Never shown to anyone else. */
   personalityAnswers?: Answers;
-  /** On other members' profiles from the server: words for their clearest traits, in place of the scores. */
-  traits?: string[];
 }
 
 /** How someone signs in: with an email address, a phone number, or (in principle) both. */

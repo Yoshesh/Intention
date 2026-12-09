@@ -11,7 +11,6 @@ import { VerifiedBadge } from '../../../components/VerifiedBadge';
 import { UNKNOWN_PLACE } from '../../../lib/locationTracker';
 import { ageOn, distanceKm } from '../../../lib/matching';
 import { cmToFeetInches, KIDS_ON_PROFILE } from '../../../lib/options';
-import { traitWords } from '../../../lib/personality';
 import { useCountdownToNextMatch } from '../../../lib/useCountdown';
 import { whyYouClick } from '../../../lib/whyYouClick';
 import { useAppState } from '../../../state/AppState';
@@ -85,9 +84,6 @@ export default function MatchScreen() {
   const first = currentMatch.firstName;
   const km = Math.round(distanceKm(profile.location, currentMatch.location));
   const relaxed = matchRelaxed;
-  // Personality: words only (from the server, or worked out here for sample members). Shared ones glow gold.
-  const theirTraits = currentMatch.traits ?? (currentMatch.personality ? traitWords(currentMatch.personality) : []);
-  const myTraits = profile.personality ? traitWords(profile.personality, 5) : [];
   const facts = [
     KIDS_ON_PROFILE[currentMatch.lifestyle.kids],
     currentMatch.lifestyle.religion,
@@ -160,11 +156,6 @@ export default function MatchScreen() {
       </View>
 
       <View style={s.facts}>
-        {theirTraits.map((t) => (
-          <View key={`trait-${t}`} style={[s.fact, myTraits.includes(t) && s.factShared]}>
-            <Text style={[s.factText, myTraits.includes(t) && { color: colors.primary }]}>✦ {t}</Text>
-          </View>
-        ))}
         {facts.map((f) => (
           <View key={f} style={s.fact}>
             <Text style={s.factText}>{f}</Text>
