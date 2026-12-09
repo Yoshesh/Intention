@@ -1,3 +1,5 @@
+import type { Answers, Personality } from './personality';
+
 export type Gender = 'man' | 'woman';
 
 export type BodyType = 'slim' | 'athletic' | 'average' | 'curvy' | 'muscular' | 'full-figured';
@@ -63,6 +65,12 @@ export interface Profile {
   seriousCommitment: boolean;
   /** Passed the live-selfie check against their photos. */
   verified?: boolean;
+  /** OCEAN (Big Five) scores from the personality test, 0–100 each. Missing on profiles made before it. */
+  personality?: Personality;
+  /** The member's own answers, kept so they can retake or adjust the test. Never shown to anyone else. */
+  personalityAnswers?: Answers;
+  /** On other members' profiles from the server: words for their clearest traits, in place of the scores. */
+  traits?: string[];
 }
 
 /** How someone signs in: with an email address, a phone number, or (in principle) both. */

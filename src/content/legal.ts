@@ -90,6 +90,7 @@ export const privacy: LegalDoc = {
       body: [
         'Your account: your email or phone number and a password (stored only as a scrambled hash), or the account ID Google or Apple gives us if you sign in with them.',
         'Your profile: name, birthday, gender, who you’d like to meet, interests, lifestyle answers, height and build, and the photos you add.',
+        'Your answers to the personality test, and the five scores they give (openness, conscientiousness, extraversion, agreeableness and emotional steadiness). We use them to help choose who you’ll get along with.',
         'Your approximate location, to find people near you. We use it while the app is open, never in the background.',
         'Your matches and the messages you send them.',
         'Reports and blocks you make, and reports made about you.',
@@ -108,7 +109,7 @@ export const privacy: LegalDoc = {
     {
       heading: 'Who sees what',
       body: [
-        'Your match sees your first name, age, photos, interests, lifestyle answers, height and build, and roughly how far away you are — never your exact birthday, your exact location, your contact details, or your preferences.',
+        'Your match sees your first name, age, photos, interests, lifestyle answers, height and build, a few words for your clearest personality traits, and roughly how far away you are — never your exact birthday, your exact location, your contact details, your preferences, or your personality scores and answers.',
         'Nobody else browses profiles. There’s no public feed.',
         'Service providers who help run Intention handle data only on our instructions: hosting, notification delivery, the AI service above, and an image search that catches photos copied from elsewhere on the web.',
         'We share information with authorities only when the law requires it or someone is in danger.',

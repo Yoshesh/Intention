@@ -1,3 +1,4 @@
+import { personalityFit } from './personality';
 import { seeks, type Lifestyle, type Profile } from './types';
 
 /** Age in whole years on the given date. */
@@ -124,13 +125,20 @@ function ageFitScore(a: Profile, b: Profile, today: Date): number {
 
 export const WEIGHTS = { interests: 0.4, lifestyle: 0.35, proximity: 0.1, age: 0.15 } as const;
 
+/** When both took the personality test, it takes a share from interests and lifestyle. */
+export const WEIGHTS_WITH_PERSONALITY = { interests: 0.33, lifestyle: 0.3, personality: 0.12, proximity: 0.1, age: 0.15 } as const;
+
 /** Compatibility as a whole percentage (0–100). Assumes isMutualFit already passed. */
 export function compatibility(a: Profile, b: Profile, today: Date = new Date()): number {
+  const base = (w: { interests: number; lifestyle: number; proximity: number; age: number }) =>
+    w.interests * interestScore(a.interests, b.interests) +
+    w.lifestyle * lifestyleScore(a.lifestyle, b.lifestyle) +
+    w.proximity * proximityScore(a, b) +
+    w.age * ageFitScore(a, b, today);
   const score =
-    WEIGHTS.interests * interestScore(a.interests, b.interests) +
-    WEIGHTS.lifestyle * lifestyleScore(a.lifestyle, b.lifestyle) +
-    WEIGHTS.proximity * proximityScore(a, b) +
-    WEIGHTS.age * ageFitScore(a, b, today);
+    a.personality && b.personality
+      ? base(WEIGHTS_WITH_PERSONALITY) + WEIGHTS_WITH_PERSONALITY.personality * personalityFit(a.personality, b.personality)
+      : base(WEIGHTS);
   return Math.round(score * 100);
 }
 

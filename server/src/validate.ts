@@ -3,6 +3,7 @@
  */
 import { ageOn } from '../../src/lib/matching';
 import { BODY_TYPES, DIETS, EXERCISE, FREQUENCIES, IMPORTANCE, KIDS, MAX_INTERESTS, MIN_INTERESTS, SCHEDULES } from '../../src/lib/options';
+import { isComplete, QUESTIONS, scorePersonality, type Answers } from '../../src/lib/personality';
 import type { Profile } from '../../src/lib/types';
 
 export class BadInput extends Error {}
@@ -86,7 +87,18 @@ export function cleanProfile(x: unknown, today: Date = new Date()): Profile {
       maxDistanceKm: num(pref.maxDistanceKm, 'maxDistanceKm', 1, 20000),
     },
     seriousCommitment: true,
+    // The scores are worked out here from the answers, so the app can't send made-up ones.
+    ...personalityFrom(p.personalityAnswers),
   };
+}
+
+function personalityFrom(raw: unknown): Pick<Profile, 'personality' | 'personalityAnswers'> {
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== 'object') throw new BadInput('personalityAnswers must be an object.');
+  const answers: Answers = {};
+  for (const q of QUESTIONS) answers[q.id] = (raw as Record<string, unknown>)[q.id] as number;
+  if (!isComplete(answers)) throw new BadInput('Answer every personality question with 1 to 5.');
+  return { personality: scorePersonality(answers), personalityAnswers: answers };
 }
 
 export const REPORT_REASONS = ['fake', 'inappropriate', 'harassment', 'underage', 'scam', 'other'] as const;

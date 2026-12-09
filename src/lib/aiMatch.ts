@@ -20,13 +20,14 @@ const describe = (c: PersonCard) =>
     `  About them: ${c.bio || '(no bio)'}`,
     `  Loves: ${c.interests.join(', ') || '(nothing listed)'}`,
     `  Life: ${c.lifestyle.join('; ')}`,
+    ...(c.personality ? [`  Personality (Big Five): ${c.personality}`] : []),
   ].join('\n');
 
 /** The question; mirrored by server/src/pickMatch.ts. */
 export function matchPrompt(me: PersonCard, candidates: PersonCard[]): string {
   return `You are the matchmaker for Intention, an app that introduces people looking for real connections to one person a day. There's no swiping: you choose.
 
-Pick the one person ${me.firstName} is most likely to really get along with: shared ways of spending time, compatible plans for life (kids, faith if it matters to either of them, habits, rhythm of the day), and what their own words say about them. Shared interests help, but a good conversation and compatible lives matter more than a long list in common. Do not judge or mention looks.
+Pick the one person ${me.firstName} is most likely to really get along with: shared ways of spending time, compatible plans for life (kids, faith if it matters to either of them, habits, rhythm of the day), what their own words say about them, and personality where given (similar curiosity and sociability, and two warm, reliable, steady people tend to do well). Shared interests help, but a good conversation and compatible lives matter more than a long list in common. Do not judge or mention looks, and don't quote personality scores.
 
 ${me.firstName}:
 ${describe(me)}

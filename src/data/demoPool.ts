@@ -4,6 +4,7 @@
  * members so every screen can be exercised end to end. Replace `getMemberPool`
  * with an API call when the server is ready.
  */
+import type { Personality } from '../lib/personality';
 import { BODY_TYPES, CITIES, DIETS, EXERCISE, FREQUENCIES, INTEREST_GROUPS, KIDS, RELIGIONS, SCHEDULES } from '../lib/options';
 import { distanceKm } from '../lib/matching';
 import type { Gender, Location, Profile, Seeking } from '../lib/types';
@@ -32,6 +33,12 @@ function mulberry32(seed: number) {
 }
 
 const ALL_INTERESTS = INTEREST_GROUPS.flatMap((g) => g.items);
+
+/** Sample Big Five scores, mostly near the middle like real people's. */
+function samplePersonality(rand: () => number): Personality {
+  const score = () => Math.round(((rand() + rand() + rand()) / 3) * 100);
+  return { openness: score(), conscientiousness: score(), extraversion: score(), agreeableness: score(), neuroticism: score() };
+}
 
 function build(places: readonly Location[], seed: number, idPrefix: string): Profile[] {
   const rand = mulberry32(seed);
@@ -74,6 +81,8 @@ function build(places: readonly Location[], seed: number, idPrefix: string): Pro
           schedule: pick(SCHEDULES).value,
         },
         looks: { heightCm, bodyType: pick(BODY_TYPES).value },
+        // Its own random stream, so adding personalities didn't change anyone else about the sample members.
+        personality: samplePersonality(mulberry32(seed * 7919 + ci * 131 + i)),
         preferences: {
           seeking,
           minAge: Math.max(18, age - 8),

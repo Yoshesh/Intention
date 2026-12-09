@@ -10,6 +10,7 @@ import { after, before, describe, it } from 'node:test';
 import { createApp } from '../src/app.js';
 import { openDb } from '../src/db.js';
 import { runJobs } from '../src/jobs.js';
+import { QUESTIONS } from '../../src/lib/personality';
 
 process.env.PUSH_DISABLED = '1';
 
@@ -122,6 +123,28 @@ describe('profiles', () => {
     assert.equal((await call('PUT', '/me/profile', { profile: profile({ birthdate: `${young}-01-01` }) }, s.body.token)).status, 400);
     assert.equal((await call('PUT', '/me/profile', { profile: profile({ seriousCommitment: false }) }, s.body.token)).status, 400);
     await call('DELETE', '/me', undefined, s.body.token);
+  });
+});
+
+describe('personality', () => {
+  it('scores the test itself, and shows a match only words', async () => {
+    const answers = Object.fromEntries(QUESTIONS.map((q) => [q.id, q.trait === 'openness' ? (q.reversed ? 1 : 5) : 3]));
+    const ann = await member({ email: 'ann@example.com' }, { firstName: 'Ann', location: { city: 'Halifax', latitude: 44.65, longitude: -63.57 }, personalityAnswers: answers, personality: { openness: 0, conscientiousness: 0, extraversion: 0, agreeableness: 0, neuroticism: 0 } });
+    const me = await call('GET', '/me', undefined, ann.token);
+    assert.equal(me.body.profile.personality.openness, 100); // worked out from the answers, not taken from the app
+    assert.equal(me.body.profile.personality.extraversion, 50);
+
+    const ben = await member({ email: 'ben@example.com' }, { firstName: 'Ben', gender: 'man', location: { city: 'Halifax', latitude: 44.65, longitude: -63.57 }, preferences: { seeking: 'woman', minAge: 25, maxAge: 45, maxDistanceKm: 50 } });
+    const seen = (await call('GET', '/match/today', undefined, ben.token)).body.match.profile;
+    assert.equal(seen.firstName, 'Ann');
+    assert.deepEqual(seen.traits, ['Curious']);
+    assert.equal(seen.personality, undefined);
+    assert.equal(seen.personalityAnswers, undefined);
+
+    const bad = await call('PUT', '/me/profile', { profile: profile({ personalityAnswers: { e1: 9 } }) }, ann.token);
+    assert.equal(bad.status, 400);
+    await call('DELETE', '/me', undefined, ann.token);
+    await call('DELETE', '/me', undefined, ben.token);
   });
 });
 

@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { ageOn } from '../lib/matching';
 import { MAX_INTERESTS, MIN_AGE, MIN_INTERESTS } from '../lib/options';
+import { isComplete, scorePersonality, type Answers } from '../lib/personality';
 import type { BodyType, Gender, Lifestyle, Location, Preferences, Profile, Seeking } from '../lib/types';
 
 export interface Draft {
@@ -21,6 +22,8 @@ export interface Draft {
   location: Location | null;
   interests: string[];
   lifestyle: Partial<Lifestyle>;
+  /** Answers to the personality test, question id → 1–5. */
+  personalityAnswers: Answers;
   looks: { heightCm: number; bodyType: BodyType | null };
   preferences: Omit<Preferences, 'seeking'> & { seeking: Seeking | null };
 }
@@ -28,7 +31,7 @@ export interface Draft {
 export const MIN_PHOTOS = 1;
 export const MAX_PHOTOS = 4;
 
-export const STEPS = ['about', 'photos', 'verify', 'location', 'age', 'interests', 'lifestyle', 'looks'] as const;
+export const STEPS = ['about', 'photos', 'verify', 'location', 'age', 'interests', 'lifestyle', 'personality', 'looks'] as const;
 export type Step = (typeof STEPS)[number];
 
 const DEFAULT_AGE_RANGE = { minAge: 25, maxAge: 38 };
@@ -61,6 +64,7 @@ export function blankDraft(): Draft {
     location: null,
     interests: [],
     lifestyle: {},
+    personalityAnswers: {},
     looks: { heightCm: 170, bodyType: null },
     preferences: {
       seeking: null,
@@ -80,6 +84,7 @@ export function draftFromProfile(p: Profile): Draft {
     verified: p.verified ?? false,
     verifyLater: false,
     lifestyle: { ...p.lifestyle },
+    personalityAnswers: { ...(p.personalityAnswers ?? {}) },
     looks: { ...p.looks },
     // Only the preferences that still exist (older saves also carried height, build and deal-breakers).
     preferences: { seeking: p.preferences.seeking, minAge: p.preferences.minAge, maxAge: p.preferences.maxAge, maxDistanceKm: p.preferences.maxDistanceKm },
@@ -117,6 +122,8 @@ export function validateStep(step: Step, d: Draft, today: Date = new Date()): st
       return null;
     case 'lifestyle':
       return LIFESTYLE_KEYS.every((k) => d.lifestyle[k] !== undefined) ? null : 'Please answer every lifestyle question.';
+    case 'personality':
+      return isComplete(d.personalityAnswers) ? null : 'Please answer every question. There are no right answers.';
     case 'looks':
       return d.looks.bodyType ? null : 'Please choose your body type.';
   }
@@ -140,6 +147,7 @@ export function toProfile(d: Draft, id: string, steps: readonly Step[] = STEPS):
     location: d.location!,
     interests: d.interests,
     lifestyle: d.lifestyle as Lifestyle,
+    ...(isComplete(d.personalityAnswers) ? { personality: scorePersonality(d.personalityAnswers), personalityAnswers: d.personalityAnswers } : {}),
     looks: { heightCm: d.looks.heightCm, bodyType: d.looks.bodyType! },
     preferences: { ...d.preferences, seeking: d.preferences.seeking! },
   };

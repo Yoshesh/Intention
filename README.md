@@ -21,6 +21,7 @@ A dating app for iPhone and Android, for people here for real connections.
 | `onboarding/age` | The age range you want |
 | `onboarding/interests` | 3–10 interests in 7 groups |
 | `onboarding/lifestyle` | Kids, faith, drinking, smoking, exercise, diet, daily rhythm, and deal-breakers |
+| `onboarding/personality` | A 20-question Big Five (OCEAN) test, the Mini-IPIP (`src/lib/personality.ts`), with your five scores shown at the end. Your match sees only a few words for your clearest traits |
 | `onboarding/looks` | Your height and build, shown to your match (never a filter) |
 | **Matches** tab | Today's match (with a verified badge), **Not for me**, report or block (shield icon), and everyone you've matched with before. With few members nearby it says the app is still growing there |
 | **Tips** tab | Coaching to make your profile more authentic: what's working, and specific fixes that open the right edit screen |
@@ -51,6 +52,8 @@ The engine is in `src/lib/matching.ts`.
    - lifestyle alignment: 35%
    - fit inside each other's age range: 15%
    - closeness: 10%
+
+**Personality.** When both people took the OCEAN test, it counts for 12% of the compatibility score (taken from interests and lifestyle): being alike in openness and extraversion, and both being warm, reliable and emotionally steady. The AI matchmaker reads the scores too. The server works the scores out from the answers itself, and never shows another member the scores or the answers.
 
 There is no looks score or hidden rating: nobody is ranked by appearance.
 

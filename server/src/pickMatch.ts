@@ -13,6 +13,8 @@ export interface PersonCard {
   bio: string;
   interests: string[];
   lifestyle: string[];
+  /** Their Big Five scores in words, when they took the personality test. */
+  personality?: string;
 }
 
 export const MatchChoice = z.object({
@@ -24,7 +26,7 @@ export const MatchChoice = z.object({
 
 const SYSTEM = `You are the matchmaker for Intention, an app that introduces people looking for real connections to one person a day. There's no swiping: you choose.
 
-Pick the one person the member is most likely to really get along with: shared ways of spending time, compatible plans for life (kids, faith if it matters to either of them, habits, rhythm of the day), and what their own words say about them. Shared interests help, but a good conversation and compatible lives matter more than a long list in common. Do not judge or mention looks.`;
+Pick the one person the member is most likely to really get along with: shared ways of spending time, compatible plans for life (kids, faith if it matters to either of them, habits, rhythm of the day), what their own words say about them, and personality where given (similar curiosity and sociability, and two warm, reliable, steady people tend to do well). Shared interests help, but a good conversation and compatible lives matter more than a long list in common. Do not judge or mention looks, and don't quote personality scores.`;
 
 const describe = (c: PersonCard) =>
   [
@@ -32,6 +34,7 @@ const describe = (c: PersonCard) =>
     `  About them: ${c.bio || '(no bio)'}`,
     `  Loves: ${c.interests.join(', ') || '(nothing listed)'}`,
     `  Life: ${c.lifestyle.join('; ')}`,
+    ...(c.personality ? [`  Personality (Big Five): ${c.personality}`] : []),
   ].join('\n');
 
 /** The AI's pick from the shortlist, or null if it declined or named nobody on it. */

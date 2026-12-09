@@ -2,6 +2,7 @@
  * Every read and write the server makes. Takes the database as an argument, so tests can use a
  * fresh in-memory one.
  */
+import { traitWords } from '../../src/lib/personality';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 import { ageOn } from '../../src/lib/matching';
@@ -179,6 +180,8 @@ export function publicProfile(p: Profile, today: Date = new Date()): Profile {
     preferences: { seeking: p.preferences.seeking, minAge: 18, maxAge: 99, maxDistanceKm: 0 },
     seriousCommitment: true,
     verified: !!p.verified,
+    // A few words for their clearest traits; never the scores or their answers.
+    ...(p.personality ? { traits: traitWords(p.personality) } : {}),
   };
 }
 

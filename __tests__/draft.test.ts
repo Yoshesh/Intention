@@ -1,3 +1,4 @@
+import { QUESTIONS } from '../src/lib/personality';
 import { describe, expect, it } from '@jest/globals';
 import { blankDraft, toProfile, validateStep, withSuggestedAgeRange, type Draft } from '../src/state/Draft';
 import { listToSeeking, seekingLabel, seekingToList } from '../src/lib/types';
@@ -17,6 +18,7 @@ function complete(): Draft {
     location: { city: 'Toronto', latitude: 43.65, longitude: -79.38 },
     interests: ['Hiking', 'Cooking', 'Reading'],
     lifestyle: { drinking: 'socially', smoking: 'never', exercise: 'regularly', kids: 'want', religion: 'Jewish', religionImportance: 'somewhat', diet: 'anything', schedule: 'flexible' },
+    personalityAnswers: Object.fromEntries(QUESTIONS.map((q) => [q.id, 4])),
     looks: { heightCm: 165, bodyType: 'slim' },
     preferences: { ...d.preferences, seeking: 'man' },
   };
@@ -25,6 +27,10 @@ function complete(): Draft {
 describe('onboarding validation', () => {
   it('accepts a complete profile', () => {
     expect(toProfile(complete(), 'id1').firstName).toBe('Dana');
+  });
+  it('needs the personality test, and scores it into the profile', () => {
+    expect(validateStep('personality', { ...complete(), personalityAnswers: {} })).toMatch(/every question/);
+    expect(toProfile(complete(), 'id1').personality?.openness).toBeGreaterThanOrEqual(0);
   });
   it('rejects under-18s', () => {
     expect(validateStep('about', { ...complete(), birthdate: '2010-01-01' }, TODAY)).toMatch(/18/);
