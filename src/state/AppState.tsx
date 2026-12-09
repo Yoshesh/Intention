@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { demoMembersNear, getMemberPool, sampleMember } from '../data/demoPool';
+import { demoMembersNear, getMemberPool } from '../data/demoPool';
 import { pickWithAI } from '../lib/aiMatch';
 import { apiEnabled, loadToken, request, saveToken, setSignedOutHandler } from '../lib/api';
 import { emptyMatchState, needsNewMatch, resolveDailyMatch, unmatch as unmatchRule, type MatchPick } from '../lib/dailyMatch';
@@ -75,7 +75,6 @@ interface AppState extends Persisted {
   signInWithGoogle(proof: { idToken?: string; accessToken?: string }, email: string): Promise<SignInResult>;
   signInWithApple(identityToken: string | null, email: string | null): Promise<SignInResult>;
   /** Demo only: sign in as the built-in sample member. */
-  signInAsSample(): void;
   signOut(): Promise<void>;
   /** Deletes the account and everything in it, on the server too. Returns an error, or null. */
   deleteAccount(): Promise<string | null>;
@@ -343,10 +342,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         } catch (e) {
           return signInFailed(e);
         }
-      },
-      signInAsSample() {
-        const { email, profile } = sampleMember();
-        setState({ account: { email, createdAt: new Date().toISOString() }, profile, match: emptyMatchState() });
       },
       async signOut() {
         if (apiEnabled) {

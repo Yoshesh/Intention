@@ -107,10 +107,10 @@ export async function getMemberPool(): Promise<Profile[]> {
   return POOL;
 }
 
-/** While the app runs on the demo pool, offer a ready-made sample member so people can try it without entering real details. */
 /** Sample members and on-device matching, used when the app isn't connected to a server. */
 export const DEMO_MODE = !apiEnabled;
 
+/** A ready-made member profile, used by the tests. */
 export function sampleMember(): { email: string; profile: Profile } {
   return {
     email: 'sample@intention.demo',

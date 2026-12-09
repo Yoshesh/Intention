@@ -20,7 +20,7 @@ import { colors, fonts, radius, space, type } from '../theme';
 WebBrowser.maybeCompleteAuthSession();
 
 export default function SignIn() {
-  const { signInWithPassword, signInWithGoogle, signInWithApple, signInAsSample } = useAppState();
+  const { signInWithPassword, signInWithGoogle, signInWithApple } = useAppState();
   const { reset } = useDraft();
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-up');
   const [method, setMethod] = useState<'email' | 'phone'>('email');
@@ -200,17 +200,6 @@ export default function SignIn() {
       ) : null}
 
       <Button title={mode === 'sign-up' ? 'Create my account' : 'Welcome back'} onPress={submit} disabled={busy} />
-      {DEMO_MODE ? (
-        <Button
-          title="Try a sample profile"
-          variant="soft"
-          style={{ marginTop: space.sm }}
-          onPress={() => {
-            signInAsSample();
-            router.replace('/matches');
-          }}
-        />
-      ) : null}
 
       <Pressable
         onPress={() => {
