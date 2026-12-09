@@ -277,7 +277,15 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
     },
   },
 
-  'GET /match/today': { auth: true, handler: async (c) => today(c.db, me(c).id, c.deps.picker) },
+  'GET /match/today': {
+    auth: true,
+    handler: async (c) => {
+      const t = await today(c.db, me(c).id, c.deps.picker);
+      // They're looking at it, so there's no need to send a notification about it.
+      if (t.match) store.setToldMatch(c.db, me(c).id, t.match.id);
+      return t;
+    },
+  },
   'POST /match/unmatch': {
     auth: true,
     handler: async (c) => {

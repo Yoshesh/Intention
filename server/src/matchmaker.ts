@@ -9,7 +9,6 @@ import { personCard } from '../../src/lib/personCard';
 import type { Profile } from '../../src/lib/types';
 import type { Db } from './db.js';
 import { pickMatch } from './pickMatch.js';
-import { notify } from './push.js';
 import {
   activeMatch,
   availableProfiles,
@@ -101,11 +100,7 @@ export async function today(db: Db, userId: string, picker: Picker = aiPicker, a
       { a: relaxed, b: theirs.relaxed },
     );
     if (created) {
-      void notify(db, c.profile.id, {
-        title: 'Someone new to meet',
-        body: `Say hello to ${me.firstName}: they're your match for today.`,
-        data: { screen: 'matches' },
-      });
+      // The other person hears about it from the background job (server/src/jobs.ts), within minutes.
       return { match: describeMatch(db, created, userId), resting: false };
     }
   }

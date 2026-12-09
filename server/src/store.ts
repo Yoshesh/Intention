@@ -18,7 +18,7 @@ export interface UserRow {
   via: string | null;
   tz_offset: number;
   resting_day: string | null;
-  nudged_day: string | null;
+  told_match: string | null;
   face_consent_at: string | null;
   created_at: string;
 }
@@ -319,8 +319,33 @@ export function usersWithPush(db: Db): UserRow[] {
   return db.prepare('SELECT DISTINCT u.* FROM users u JOIN push_tokens t ON t.user_id = u.id').all() as unknown as UserRow[];
 }
 
-export function setNudgedDay(db: Db, userId: string, day: string) {
-  db.prepare('UPDATE users SET nudged_day = ? WHERE id = ?').run(day, userId);
+/** Records that the member knows about this match (they saw it in the app, or were sent a notification). */
+export function setToldMatch(db: Db, userId: string, matchId: string) {
+  db.prepare('UPDATE users SET told_match = ? WHERE id = ?').run(matchId, userId);
+}
+
+/** Members with a profile and no current match: the ones the background job tries to match. */
+export function unmatchedUsers(db: Db): UserRow[] {
+  return db
+    .prepare(
+      `SELECT u.* FROM users u JOIN profiles p ON p.user_id = u.id
+       WHERE NOT EXISTS (SELECT 1 FROM matches m WHERE m.ended_at IS NULL AND (m.a = u.id OR m.b = u.id))`,
+    )
+    .all() as unknown as UserRow[];
+}
+
+/** Current matches someone hasn't heard about yet: [match, the member to tell]. */
+export function untoldMatches(db: Db): { match: MatchRow; userId: string }[] {
+  const rows = db.prepare('SELECT * FROM matches WHERE ended_at IS NULL').all() as unknown as MatchRow[];
+  const told = db.prepare('SELECT told_match FROM users WHERE id = ?');
+  const out: { match: MatchRow; userId: string }[] = [];
+  for (const m of rows) {
+    for (const id of [m.a, m.b]) {
+      const u = told.get(id) as { told_match: string | null } | undefined;
+      if (u && u.told_match !== m.id) out.push({ match: m, userId: id });
+    }
+  }
+  return out;
 }
 
 /** Records that the member agreed to the photo and selfie checks (they use facial analysis). */
