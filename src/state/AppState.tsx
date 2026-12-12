@@ -37,6 +37,7 @@ interface RemoteMatch {
   relaxed: boolean;
   resting: boolean;
   waiting?: { nearby: number };
+  movedOn?: { matchId: string; firstName: string };
   past: Profile[];
   messages: ChatMessage[];
 }
@@ -45,6 +46,8 @@ interface TodayResponse {
   match: { id: string; profile: Profile; why?: string; relaxed: boolean } | null;
   resting: boolean;
   waiting?: { nearby: number };
+  /** Someone they were matched with moved on, and they haven't been shown it yet. */
+  movedOn?: { matchId: string; firstName: string };
 }
 
 /** What signing in gave: an error to show, or whether this member has finished their profile yet. */
@@ -65,6 +68,10 @@ interface AppState extends Persisted {
   /** Today's match sits outside some of the member's own preferences. */
   matchRelaxed: boolean;
   /** People met before who ended it (newest first). Never anyone the member turned down or blocked. */
+  /** Someone who moved on from you, to break the news gently (a breaking heart). Server mode only. */
+  movedOn: { firstName: string } | null;
+  /** Call once the member has seen that they moved on. */
+  acknowledgeMovedOn(): void;
   pastMatches: Profile[];
   /** Nobody fits yet; `nearby` counts members around them, so the app can say it's still growing there. */
   waiting?: { nearby: number };
@@ -170,6 +177,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [choosing, setChoosing] = useState(false);
   const searching = useRef(false);
 
+  // Endings already shown, so a reply that was on its way meanwhile can't show the same one again.
+  const seenEnds = useRef(new Set<string>());
+
   const applyToday = useCallback((t: TodayResponse) => {
     setRemote((r) => {
       const sameMatch = r.matchId === (t.match?.id ?? null);
@@ -181,6 +191,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         relaxed: t.match?.relaxed ?? false,
         resting: t.resting,
         waiting: t.waiting,
+        movedOn: t.movedOn && !seenEnds.current.has(t.movedOn.matchId) ? t.movedOn : undefined,
         messages: sameMatch ? r.messages : [],
       };
     });
@@ -311,6 +322,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       matchRelaxed: apiEnabled ? remote.relaxed : !!(state.profile && currentMatch && !isMutualFit(state.profile, currentMatch)),
       pastMatches,
       waiting: apiEnabled ? remote.waiting : undefined,
+      movedOn: apiEnabled && remote.movedOn ? { firstName: remote.movedOn.firstName } : null,
+      acknowledgeMovedOn() {
+        const seen = latestRemote.current.movedOn;
+        if (!seen) return;
+        seenEnds.current.add(seen.matchId);
+        setRemote((r) => ({ ...r, movedOn: undefined }));
+        request('POST', '/match/moved-on/seen', { matchId: seen.matchId }).catch(() => {});
+      },
       choosing,
 
       async signInWithPassword(login, password, mode) {

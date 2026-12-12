@@ -21,6 +21,7 @@ import {
   otherOf,
   publicProfile,
   type MatchRow,
+  unseenEndByOther,
 } from './store.js';
 
 export interface TodayMatch {
@@ -38,6 +39,8 @@ export interface Today {
   resting: boolean;
   /** Nobody fits yet. `nearby` = members within their distance, so the app can say "we're still growing here". */
   waiting?: { nearby: number };
+  /** Someone they were matched with moved on and they haven't been shown it yet. */
+  movedOn?: { matchId: string; firstName: string };
 }
 
 export function describeMatch(db: Db, m: MatchRow, viewer: string): TodayMatch | null {
@@ -66,7 +69,15 @@ export const aiPicker: Picker = async (me, candidates) => {
   }
 };
 
+/** Today's match (made now if there's none yet), plus news of anyone who moved on. */
 export async function today(db: Db, userId: string, picker: Picker = aiPicker, at: Date = new Date()): Promise<Today> {
+  const t = await matchToday(db, userId, picker, at);
+  const ended = unseenEndByOther(db, userId);
+  const other = ended && getProfile(db, ended.otherId);
+  return ended && other ? { ...t, movedOn: { matchId: ended.matchId, firstName: other.firstName } } : t;
+}
+
+async function matchToday(db: Db, userId: string, picker: Picker, at: Date): Promise<Today> {
   const user = getUser(db, userId);
   const me = getProfile(db, userId);
   if (!user || !me) return { match: null, resting: false };

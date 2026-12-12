@@ -95,5 +95,13 @@ describe('matching while the app is closed', () => {
     assert.ok(m);
     assert.equal(store.otherOf(m, anaId), cam.id);
     assert.equal((await call('GET', '/match/today', undefined, ben)).body.resting, true);
+
+    // Ana is told Ben moved on (once), even though she already has someone new. Ben isn't.
+    const t = (await call('GET', '/match/today', undefined, ana)).body;
+    assert.equal(t.match.profile.firstName, 'Cam');
+    assert.equal(t.movedOn.firstName, 'Ben');
+    assert.equal((await call('GET', '/match/today', undefined, ben)).body.movedOn, undefined);
+    assert.equal((await call('POST', '/match/moved-on/seen', { matchId: t.movedOn.matchId }, ana)).status, 200);
+    assert.equal((await call('GET', '/match/today', undefined, ana)).body.movedOn, undefined);
   });
 });

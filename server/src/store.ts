@@ -19,6 +19,7 @@ export interface UserRow {
   tz_offset: number;
   resting_day: string | null;
   told_match: string | null;
+  seen_end: string | null;
   face_consent_at: string | null;
   created_at: string;
 }
@@ -317,6 +318,23 @@ export function removePushTokens(db: Db, tokens: string[]) {
 /** Members with a push token, for the daily reminder. */
 export function usersWithPush(db: Db): UserRow[] {
   return db.prepare('SELECT DISTINCT u.* FROM users u JOIN push_tokens t ON t.user_id = u.id').all() as unknown as UserRow[];
+}
+
+/**
+ * The latest match the *other* person ended (said "Not for me", reported or blocked), if the member
+ * hasn't been shown it yet. The app shows a breaking heart and a kind note, without saying why.
+ */
+export function unseenEndByOther(db: Db, userId: string): { matchId: string; otherId: string } | null {
+  const user = getUser(db, userId);
+  const m = db
+    .prepare('SELECT * FROM matches WHERE (a = ? OR b = ?) AND ended_at IS NOT NULL AND ended_by IS NOT NULL AND ended_by != ? ORDER BY ended_at DESC LIMIT 1')
+    .get(userId, userId, userId) as unknown as MatchRow | undefined;
+  if (!user || !m || user.seen_end === m.id) return null;
+  return { matchId: m.id, otherId: otherOf(m, userId) };
+}
+
+export function setSeenEnd(db: Db, userId: string, matchId: string) {
+  db.prepare('UPDATE users SET seen_end = ? WHERE id = ?').run(matchId, userId);
 }
 
 /** Records that the member knows about this match (they saw it in the app, or were sent a notification). */

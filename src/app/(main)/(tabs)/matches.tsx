@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState as RNAppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { HeartBreak } from '../../../components/HeartBreak';
 import { SafetySheet } from '../../../components/SafetySheet';
 import { Portrait } from '../../../components/Portrait';
 import { Button, Screen } from '../../../components/ui';
@@ -23,6 +24,8 @@ export default function MatchScreen() {
   const [letGo, setLetGo] = useState(false);
   // Kept apart from currentMatch: reporting ends the match, and the sheet still needs to say "done".
   const [safetyFor, setSafetyFor] = useState<{ id: string; firstName: string } | null>(null);
+  // The name of the person you just let go, while the breaking heart plays.
+  const [letGoOf, setLetGoOf] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(width, 430) - space.xl * 2;
 
@@ -40,11 +43,18 @@ export default function MatchScreen() {
   if (!profile) return null;
 
   const earlier = pastMatches.length ? <PastMatches people={pastMatches} /> : null;
-  const safety = safetyFor ? <SafetySheet visible person={safetyFor} onClose={() => setSafetyFor(null)} /> : null;
+  // Kept first in every layout below, so they stay open while the screen changes underneath.
+  const safety = (
+    <>
+      {safetyFor ? <SafetySheet visible person={safetyFor} onClose={() => setSafetyFor(null)} /> : null}
+      {letGoOf ? <HeartBreak visible variant="you" name={letGoOf} action="Okay" onDone={() => setLetGoOf(null)} /> : null}
+    </>
+  );
 
   if (!currentMatch && choosing) {
     return (
       <Screen>
+        {safety}
         <View style={s.empty}>
           <ActivityIndicator color={colors.primary} />
           <Text style={[type.title, { textAlign: 'center' }]}>Finding someone for you…</Text>
@@ -103,6 +113,7 @@ export default function MatchScreen() {
         onCancel={() => setLetGo(false)}
         onConfirm={() => {
           setLetGo(false);
+          setLetGoOf(first);
           unmatch();
         }}
       />
@@ -181,7 +192,7 @@ function PastMatches({ people }: { people: Profile[] }) {
   return (
     <View style={{ marginTop: space.xxl }}>
       <Text style={[type.eyebrow, { marginBottom: space.xs }]}>Earlier matches</Text>
-      <Text style={[type.small, { marginBottom: space.md }]}>People you've met here before. You've both moved on, so they won't come up again.</Text>
+      <Text style={[type.small, { marginBottom: space.md }]}>People you've met here before. They won't come up again.</Text>
       <View style={s.pastList}>
         {people.map((p, i) => (
           <View key={p.id} style={[s.pastRow, i > 0 && s.pastDivider]}>

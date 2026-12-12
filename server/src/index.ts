@@ -24,7 +24,8 @@
  *   DELETE /me 🔒                                      deletes the account and everything in it
  *   POST /me/push-token 🔒 {token}
  *   POST /me/face-consent 🔒                          agree to the photo and selfie checks (needed before them)
- *   GET  /match/today 🔒                               → {match, resting, waiting?}
+ *   GET  /match/today 🔒                               → {match, resting, waiting?, movedOn?}
+ *   POST /match/moved-on/seen 🔒 {matchId}             they've been shown that this match moved on
  *   POST /match/unmatch 🔒                             → same as /match/today
  *   GET  /match/past 🔒                                → {people}
  *   GET  /messages?after=<id> 🔒                       → {matchId, messages}

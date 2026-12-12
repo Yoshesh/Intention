@@ -286,6 +286,14 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
       return t;
     },
   },
+  'POST /match/moved-on/seen': {
+    auth: true,
+    handler: async (c) => {
+      if (typeof c.body.matchId !== 'string') throw new BadInput('Send the matchId.');
+      store.setSeenEnd(c.db, me(c).id, c.body.matchId);
+      return { ok: true };
+    },
+  },
   'POST /match/unmatch': {
     auth: true,
     handler: async (c) => {
