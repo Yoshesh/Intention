@@ -14,6 +14,7 @@ import type { Db } from './db.js';
 import { aiPicker, today, type Picker } from './matchmaker.js';
 import { pickMatch, type PersonCard } from './pickMatch.js';
 import { profileTips } from './profileTips.js';
+import { reviewEnding, type Judge } from './endings.js';
 import { notify } from './push.js';
 import * as store from './store.js';
 import type { ProfileForTips } from './tips.js';
@@ -40,6 +41,8 @@ export interface Deps {
   /** Photo and selfie checks; tests replace these. */
   analyzePhoto?: typeof analyzePhoto;
   verifySelfie?: typeof verifySelfie;
+  /** The provocation check when a match ends (endings.ts); tests replace it. */
+  judgeEnding?: Judge;
   verifyIdentity?: { google?: (t: { idToken?: string; accessToken?: string }) => Promise<VerifiedIdentity>; apple?: (t: string) => Promise<VerifiedIdentity> };
 }
 
@@ -130,6 +133,12 @@ const me = (c: Ctx) => {
   if (!c.user) throw new HttpError(401, 'Please sign in again.');
   return c.user;
 };
+
+/** Ends a match and, if the person let go had been talking, checks in the background whether they pushed for it. */
+function endAndReview(c: Ctx, m: store.MatchRow, by: string, rest: boolean) {
+  const { review } = store.endMatch(c.db, m, by, rest);
+  if (review) void reviewEnding(c.db, m.id, review, by, c.deps.judgeEnding);
+}
 
 /** The photo and selfie checks use facial analysis, so they only run once the member has agreed to them. */
 const needsFaceConsent = (c: Ctx) => {
@@ -256,7 +265,7 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
     handler: async (c) => {
       const u = me(c);
       const m = store.activeMatch(c.db, u.id);
-      if (m) store.endMatch(c.db, m, u.id, false);
+      if (m) store.endMatch(c.db, m, u.id, false, false); // they're leaving: nothing to check
       store.deleteUser(c.db, u.id);
       return { ok: true };
     },
@@ -299,7 +308,7 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
     handler: async (c) => {
       const u = me(c);
       const m = store.activeMatch(c.db, u.id);
-      if (m) store.endMatch(c.db, m, u.id, true);
+      if (m) endAndReview(c, m, u.id, true);
       return today(c.db, u.id, c.deps.picker);
     },
   },
@@ -350,7 +359,7 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
       store.report(c.db, u.id, reported, reason, details);
       store.block(c.db, u.id, reported);
       const m = store.activeMatch(c.db, u.id);
-      if (m && store.otherOf(m, u.id) === reported) store.endMatch(c.db, m, u.id, false);
+      if (m && store.otherOf(m, u.id) === reported) endAndReview(c, m, u.id, false);
       console.warn(`REPORT ${reason}: ${u.id} reported ${reported}`);
       return { ok: true };
     },
@@ -363,7 +372,7 @@ const routes: Record<string, { auth: boolean; handler: Handler }> = {
       if (!blocked) throw new BadInput('Send userId.');
       store.block(c.db, u.id, blocked);
       const m = store.activeMatch(c.db, u.id);
-      if (m && store.otherOf(m, u.id) === blocked) store.endMatch(c.db, m, u.id, false);
+      if (m && store.otherOf(m, u.id) === blocked) endAndReview(c, m, u.id, false);
       return { ok: true };
     },
   },

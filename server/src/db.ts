@@ -19,7 +19,10 @@ CREATE TABLE IF NOT EXISTS users (
   tz_offset     INTEGER NOT NULL DEFAULT 0, -- minutes east of UTC, from the phone
   resting_day   TEXT,                     -- local day they unmatched: no new match until the next one
   told_match    TEXT,
-  seen_end      TEXT,                     -- the last match someone else ended that they've been shown                     -- the match they last saw in the app or were notified about
+  seen_end      TEXT,
+  rest_reason   TEXT,                     -- why they're resting today: 'own' ("Not for me") or 'provoked'
+  review_match  TEXT,                     -- a match the other person ended, being checked for provocation
+  review_since  TEXT,                     -- when that check started (a check older than 10 minutes is dropped)                     -- the last match someone else ended that they've been shown                     -- the match they last saw in the app or were notified about
   face_consent_at TEXT,                   -- when they agreed to the photo and selfie checks (facial analysis)
   created_at    TEXT NOT NULL
 );
@@ -86,6 +89,18 @@ CREATE TABLE IF NOT EXISTS blocks (
 );
 
 -- Kept after the reported member deletes their account, for safety review.
+-- The AI's verdict each time someone was let go after talking: did they push for it on purpose?
+CREATE TABLE IF NOT EXISTS ending_reviews (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  match_id   TEXT NOT NULL,
+  user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provoked   INTEGER NOT NULL,
+  confidence TEXT NOT NULL,
+  reason     TEXT NOT NULL,
+  penalised  INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS reports (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   reporter   TEXT,

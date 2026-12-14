@@ -19,7 +19,7 @@ import type { Profile } from '../../../lib/types';
 import { colors, fonts, radius, shadow, space, type } from '../../../theme';
 
 export default function MatchScreen() {
-  const { profile, currentMatch, match, pastMatches, matchRelaxed, waiting, refreshMatch, unmatch, choosing } = useAppState();
+  const { profile, currentMatch, match, pastMatches, matchRelaxed, waiting, restReason, refreshMatch, unmatch, choosing } = useAppState();
   const countdown = useCountdownToNextMatch();
   const [letGo, setLetGo] = useState(false);
   // Kept apart from currentMatch: reporting ends the match, and the sheet still needs to say "done".
@@ -78,11 +78,13 @@ export default function MatchScreen() {
             {resting ? "That's all for today" : growing ? `Intention is still growing in ${city}` : 'Still looking for you'}
           </Text>
           <Text style={[type.body, s.emptyText]}>
-            {resting
-              ? 'Take a breath. Someone new arrives at midnight, in about ' + countdown + '.'
-              : growing
-                ? "You're one of the first here, so there isn't anyone for you just yet. We'll send you a notification the moment there is. Widening your distance or age range can help in the meantime."
-                : "We couldn't find anyone just yet. Widening your preferences can help, or check back tomorrow."}
+            {resting && restReason === 'provoked'
+              ? `Your last conversation looked like it was steered toward ending, so it counts as your own "Not for me". Someone new arrives at midnight, in about ${countdown}.`
+              : resting
+                ? 'Take a breath. Someone new arrives at midnight, in about ' + countdown + '.'
+                : growing
+                  ? "You're one of the first here, so there isn't anyone for you just yet. We'll send you a notification the moment there is. Widening your distance or age range can help in the meantime."
+                  : "We couldn't find anyone just yet. Widening your preferences can help, or check back tomorrow."}
           </Text>
           {resting ? null : <Button title="Adjust my preferences" variant="soft" onPress={() => router.push('/profile')} />}
         </View>
@@ -120,17 +122,19 @@ export default function MatchScreen() {
 
       <View style={s.topRow}>
         <Text style={type.eyebrow}>Today we'd like you to meet</Text>
-        <Pressable
-          onPress={() => setSafetyFor({ id: currentMatch.id, firstName: first })}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={`Report or block ${first}`}
-        >
+        <Pressable onPress={() => setSafetyFor({ id: currentMatch.id, firstName: first })} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Report or block ${first}`}>
           <Ionicons name="shield-outline" size={19} color={colors.faint} />
         </Pressable>
       </View>
       <View style={s.card}>
-        <Portrait id={currentMatch.id} gender={currentMatch.gender} photo={currentMatch.photos?.[0] ?? currentMatch.photoUrl} size={cardWidth} aspect={1.05} style={{ borderRadius: 0 }} />
+        <Portrait
+          id={currentMatch.id}
+          gender={currentMatch.gender}
+          photo={currentMatch.photos?.[0] ?? currentMatch.photoUrl}
+          size={cardWidth}
+          aspect={1.05}
+          style={{ borderRadius: 0 }}
+        />
         <View style={s.cardBody}>
           <Text style={type.display}>
             {first}, <Text style={{ fontFamily: fonts.serifRegular }}>{ageOn(currentMatch.birthdate)}</Text>
@@ -145,9 +149,7 @@ export default function MatchScreen() {
       </View>
 
       <View style={s.why}>
-        <Text style={[type.eyebrow, { marginBottom: space.sm }]}>
-          {match.why?.[currentMatch.id] ? `Why we picked ${first}` : "Why we think you'll click"}
-        </Text>
+        <Text style={[type.eyebrow, { marginBottom: space.sm }]}>{match.why?.[currentMatch.id] ? `Why we picked ${first}` : "Why we think you'll click"}</Text>
         <Text style={type.body}>{match.why?.[currentMatch.id] ?? whyYouClick(profile, currentMatch)}</Text>
         {relaxed ? (
           <Text style={[type.small, { marginTop: space.sm }]}>
@@ -179,9 +181,7 @@ export default function MatchScreen() {
         ))}
       </View>
 
-      <Text style={[type.small, { marginTop: space.xl, textAlign: 'center' }]}>
-        No rush. {first} stays until one of you moves on. Your conversation is in the Chat tab.
-      </Text>
+      <Text style={[type.small, { marginTop: space.xl, textAlign: 'center' }]}>No rush. {first} stays until one of you moves on. Your conversation is in the Chat tab.</Text>
       <Button title="Not for me" variant="ghost" onPress={() => setLetGo(true)} style={{ marginTop: space.sm }} />
       {earlier}
     </Screen>

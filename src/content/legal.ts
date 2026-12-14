@@ -48,6 +48,7 @@ export const terms: LegalDoc = {
         'No selling, advertising, scams, or asking for money.',
         'No sharing anyone’s messages, photos or details outside Intention without their permission.',
         'If someone makes you uncomfortable, you can report or block them from their profile or your chat. Reporting someone also ends your match with them.',
+        'Don’t try to get your match to end things so you’re introduced to someone sooner. If a conversation clearly shows that, it counts as ending the match yourself, and you’ll meet someone new the next day.',
       ],
     },
     {
@@ -93,6 +94,7 @@ export const privacy: LegalDoc = {
         'Your answers to the personality test, and the five scores they give (openness, conscientiousness, extraversion, agreeableness and emotional steadiness). We use them to help choose who you’ll get along with.',
         'Your approximate location, to find people near you. We use it while the app is open, never in the background.',
         'Your matches and the messages you send them.',
+        'When someone ends a match with you after you’ve talked, an AI reads that conversation to check you didn’t push them into ending it to get a new match sooner. The verdict is kept for our moderators.',
         'Reports and blocks you make, and reports made about you.',
         'A notification token from your phone, if you turn notifications on, and your time zone so your daily match arrives in the morning.',
       ],

@@ -21,6 +21,7 @@ import {
   otherOf,
   publicProfile,
   type MatchRow,
+  underReview,
   unseenEndByOther,
 } from './store.js';
 
@@ -39,6 +40,10 @@ export interface Today {
   resting: boolean;
   /** Nobody fits yet. `nearby` = members within their distance, so the app can say "we're still growing here". */
   waiting?: { nearby: number };
+  /** Why they're resting: 'provoked' when their last match was ended because they pushed for it. */
+  restReason?: 'provoked';
+  /** Briefly, after a match was ended: checking how it ended before finding someone new. */
+  reviewing?: boolean;
   /** Someone they were matched with moved on and they haven't been shown it yet. */
   movedOn?: { matchId: string; firstName: string };
 }
@@ -84,7 +89,8 @@ async function matchToday(db: Db, userId: string, picker: Picker, at: Date): Pro
 
   const current = activeMatch(db, userId);
   if (current) return { match: describeMatch(db, current, userId), resting: false };
-  if (user.resting_day === localDay(user, at)) return { match: null, resting: true };
+  if (user.resting_day === localDay(user, at)) return { match: null, resting: true, ...(user.rest_reason === 'provoked' ? { restReason: 'provoked' as const } : {}) };
+  if (underReview(user, at)) return { match: null, resting: false, reviewing: true };
 
   const exclude = new Set([...everMatched(db, userId), ...blockedEitherWay(db, userId), userId]);
   const pool = availableProfiles(db, at);

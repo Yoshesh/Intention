@@ -38,6 +38,8 @@ interface RemoteMatch {
   resting: boolean;
   waiting?: { nearby: number };
   movedOn?: { matchId: string; firstName: string };
+  restReason?: 'provoked';
+  reviewing?: boolean;
   past: Profile[];
   messages: ChatMessage[];
 }
@@ -48,6 +50,10 @@ interface TodayResponse {
   waiting?: { nearby: number };
   /** Someone they were matched with moved on, and they haven't been shown it yet. */
   movedOn?: { matchId: string; firstName: string };
+  /** Resting because their last match was ended after they pushed for it. */
+  restReason?: 'provoked';
+  /** A moment after a match ended: the server is checking how it ended before finding someone new. */
+  reviewing?: boolean;
 }
 
 /** What signing in gave: an error to show, or whether this member has finished their profile yet. */
@@ -68,6 +74,8 @@ interface AppState extends Persisted {
   /** Today's match sits outside some of the member's own preferences. */
   matchRelaxed: boolean;
   /** People met before who ended it (newest first). Never anyone the member turned down or blocked. */
+  /** Why they're resting today: 'provoked' if their last match ended because they pushed for it. */
+  restReason?: 'provoked';
   /** Someone who moved on from you, to break the news gently (a breaking heart). Server mode only. */
   movedOn: { firstName: string } | null;
   /** Call once the member has seen that they moved on. */
@@ -191,6 +199,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         relaxed: t.match?.relaxed ?? false,
         resting: t.resting,
         waiting: t.waiting,
+        restReason: t.restReason,
+        reviewing: t.reviewing,
         movedOn: t.movedOn && !seenEnds.current.has(t.movedOn.matchId) ? t.movedOn : undefined,
         messages: sameMatch ? r.messages : [],
       };
@@ -263,6 +273,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     });
   }, [pool, applyToday, refreshMessages]);
 
+  // While the server checks how the last match ended (a few seconds), look again shortly.
+  useEffect(() => {
+    if (!remote.reviewing) return;
+    const timer = setTimeout(() => void refreshMatch(), 3000);
+    return () => clearTimeout(timer);
+    // Depends on the whole answer, so each new "still checking" answer schedules the next look.
+  }, [remote, refreshMatch]);
+
   const value = useMemo<AppState>(() => {
     const currentMatch = apiEnabled ? remote.profile : (pool.find((p) => p.id === state.match.matchId) ?? null);
 
@@ -322,6 +340,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       matchRelaxed: apiEnabled ? remote.relaxed : !!(state.profile && currentMatch && !isMutualFit(state.profile, currentMatch)),
       pastMatches,
       waiting: apiEnabled ? remote.waiting : undefined,
+      restReason: apiEnabled ? remote.restReason : undefined,
+      choosing: choosing || (apiEnabled && !!remote.reviewing),
       movedOn: apiEnabled && remote.movedOn ? { firstName: remote.movedOn.firstName } : null,
       acknowledgeMovedOn() {
         const seen = latestRemote.current.movedOn;
@@ -330,7 +350,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setRemote((r) => ({ ...r, movedOn: undefined }));
         request('POST', '/match/moved-on/seen', { matchId: seen.matchId }).catch(() => {});
       },
-      choosing,
 
       async signInWithPassword(login, password, mode) {
         if (!apiEnabled) {

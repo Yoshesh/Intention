@@ -16,7 +16,7 @@ process.env.PUSH_DISABLED = '1';
 
 const PHOTO = (n: number) => `data:image/jpeg;base64,${Buffer.from(`photo-${n}`).toString('base64')}`;
 const db = openDb(':memory:');
-const server = http.createServer(createApp(db, { picker: async () => null, analyzePhoto: async () => ({ accepted: true }), verifySelfie: async () => ({ status: 'verified' }) }));
+const server = http.createServer(createApp(db, { picker: async () => null, analyzePhoto: async () => ({ accepted: true }), verifySelfie: async () => ({ status: 'verified' }), judgeEnding: async () => null }));
 let base = '';
 before(() => new Promise<void>((r) => server.listen(0, () => ((base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`), r()))));
 after(() => server.close());

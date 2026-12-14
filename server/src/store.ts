@@ -20,6 +20,9 @@ export interface UserRow {
   resting_day: string | null;
   told_match: string | null;
   seen_end: string | null;
+  rest_reason: string | null;
+  review_match: string | null;
+  review_since: string | null;
   face_consent_at: string | null;
   created_at: string;
 }
@@ -220,12 +223,12 @@ export function pastMatches(db: Db, userId: string): string[] {
 export function availableProfiles(db: Db, at: Date = new Date()): Profile[] {
   const rows = db
     .prepare(
-      `SELECT u.id, u.tz_offset, u.resting_day FROM users u JOIN profiles p ON p.user_id = u.id
+      `SELECT u.id, u.tz_offset, u.resting_day, u.review_since FROM users u JOIN profiles p ON p.user_id = u.id
        WHERE NOT EXISTS (SELECT 1 FROM matches m WHERE m.ended_at IS NULL AND (m.a = u.id OR m.b = u.id))`,
     )
-    .all() as { id: string; tz_offset: number; resting_day: string | null }[];
+    .all() as { id: string; tz_offset: number; resting_day: string | null; review_since: string | null }[];
   return rows
-    .filter((r) => r.resting_day !== localDay(r, at))
+    .filter((r) => r.resting_day !== localDay(r, at) && !underReview(r, at))
     .map((r) => getProfile(db, r.id))
     .filter((p): p is Profile => !!p && p.seriousCommitment);
 }
@@ -253,12 +256,62 @@ export function createMatch(db: Db, a: string, b: string, why: { a?: string; b?:
  * Ends a match. If `rest` is set, the member who ended it gets no new match until their next day
  * (the app's rule for "Not for me"); reporting or blocking someone doesn't cost a day.
  */
-export function endMatch(db: Db, match: MatchRow, by: string, rest: boolean) {
-  db.prepare('UPDATE matches SET ended_at = ?, ended_by = ? WHERE id = ? AND ended_at IS NULL').run(now(), by, match.id);
-  if (rest) {
-    const user = getUser(db, by);
-    if (user) db.prepare('UPDATE users SET resting_day = ? WHERE id = ?').run(localDay(user), by);
-  }
+export function endMatch(db: Db, match: MatchRow, by: string, rest: boolean, review = true): { review: string | null } {
+  return transaction(db, () => {
+    db.prepare('UPDATE matches SET ended_at = ?, ended_by = ? WHERE id = ? AND ended_at IS NULL').run(now(), by, match.id);
+    if (rest) {
+      const user = getUser(db, by);
+      if (user) db.prepare("UPDATE users SET resting_day = ?, rest_reason = 'own' WHERE id = ?").run(localDay(user), by);
+    }
+    // If the person let go had been talking, hold them back from a new match until the
+    // provocation check (endings.ts) has looked at the conversation.
+    const other = otherOf(match, by);
+    const talked = db.prepare('SELECT 1 FROM messages WHERE match_id = ? AND sender = ? LIMIT 1').get(match.id, other);
+    if (!review || !talked) return { review: null };
+    db.prepare('UPDATE users SET review_match = ?, review_since = ? WHERE id = ?').run(match.id, now(), other);
+    return { review: other };
+  });
+}
+
+/** How long a provocation check may hold someone back before they're matched anyway. */
+export const REVIEW_TIMEOUT_MS = 10 * 60_000;
+
+/** Waiting on the provocation check (which gives up after REVIEW_TIMEOUT_MS). */
+export function underReview(user: { review_since: string | null }, at: Date = new Date()): boolean {
+  return !!user.review_since && at.getTime() - Date.parse(user.review_since) < REVIEW_TIMEOUT_MS;
+}
+
+/** Records the check's verdict, lifts the hold, and if it was clearly on purpose, ends their day. */
+export function finishReview(
+  db: Db,
+  matchId: string,
+  userId: string,
+  verdict: { provoked: boolean; confidence: string; reason: string } | null,
+  penalise: boolean,
+) {
+  transaction(db, () => {
+    const user = getUser(db, userId);
+    if (!user) return;
+    if (verdict) {
+      db.prepare('INSERT INTO ending_reviews (match_id, user_id, provoked, confidence, reason, penalised, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+        matchId,
+        userId,
+        verdict.provoked ? 1 : 0,
+        verdict.confidence,
+        verdict.reason.slice(0, 1000),
+        penalise ? 1 : 0,
+        now(),
+      );
+    }
+    if (penalise) db.prepare("UPDATE users SET resting_day = ?, rest_reason = 'provoked' WHERE id = ?").run(localDay(user), userId);
+    if (user.review_match === matchId) db.prepare('UPDATE users SET review_match = NULL, review_since = NULL WHERE id = ?').run(userId);
+  });
+}
+
+/** The conversation of an ended match, oldest first, from the side of `letGo`. */
+export function transcript(db: Db, matchId: string, letGo: string): { from: 'let-go' | 'ended'; text: string }[] {
+  const rows = db.prepare('SELECT sender, text FROM messages WHERE match_id = ? ORDER BY id').all(matchId) as { sender: string; text: string }[];
+  return rows.map((r) => ({ from: r.sender === letGo ? 'let-go' : 'ended', text: r.text }));
 }
 
 export function setNudged(db: Db, matchId: string) {

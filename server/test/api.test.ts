@@ -23,6 +23,7 @@ const server = http.createServer(
     picker: async (_me, candidates) => ({ id: candidates[candidates.length - 1].id, why: 'You both love a slow Sunday.' }),
     analyzePhoto: async () => ({ accepted: true }),
     verifySelfie: async () => ({ status: 'verified' }),
+    judgeEnding: async () => null,
     verifyIdentity: { google: async () => ({ sub: 'g-123', email: 'dana@gmail.com', givenName: 'Dana' }) },
   }),
 );
